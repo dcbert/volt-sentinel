@@ -1,0 +1,29 @@
+export type UnitSystem = 'metric' | 'imperial';
+
+export type ThemeAccent = 'cyan' | 'blue' | 'violet' | 'green';
+
+export interface ConnectionConfig {
+  host: string;
+  port: number;
+}
+
+export interface DashboardCardConfig {
+  id: string;
+  visible: boolean;
+  order: number;
+}
+
+export type MockDataMode = 'off' | 'inline' | 'server';
+export type MockScenario = 'driving' | 'charging' | 'parked';
+
+export interface AppSettings {
+  units: UnitSystem;
+  accent: ThemeAccent;
+  connection: ConnectionConfig;
+  loggingEnabled: boolean;
+  /** @deprecated use mockDataMode */
+  useMockData: boolean;
+  mockDataMode: MockDataMode;
+  mockScenario: MockScenario;
+  dashboardCards: DashboardCardConfig[];
+}
