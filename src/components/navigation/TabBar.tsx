@@ -4,6 +4,7 @@ import {palette} from '../../theme/colors';
 import {spacing} from '../../theme/spacing';
 import {typography} from '../../theme/typography';
 import {useTheme} from '../../theme/useTheme';
+import { useVehicleStore } from '../../store/useVehicleStore';
 
 export type TabId =
   | 'connect'
@@ -27,10 +28,11 @@ const TABS: {id: TabId; label: string}[] = [
 
 export function TabBar({activeTab, onTabPress}: TabBarProps) {
   const {accent} = useTheme();
+  const status = useVehicleStore(state => state.connectionStatus);
 
   return (
     <View style={styles.container}>
-      {TABS.map(tab => {
+      {TABS.filter(tab => tab.id !== 'connect' || status !== 'connected').map(tab => {
         const active = tab.id === activeTab;
         return (
           <Pressable
