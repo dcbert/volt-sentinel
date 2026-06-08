@@ -1,14 +1,13 @@
+import { LiquidGlassView } from '@callstack/liquid-glass';
 import React from 'react';
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {PowerFlowBar} from '../components/gauges/PowerFlowBar';
-import {GlassCard} from '../components/ui/GlassCard';
-import {GridBackground} from '../components/ui/GridBackground';
-import {useVehicleStore} from '../store/useVehicleStore';
-import {palette} from '../theme/colors';
-import {spacing} from '../theme/spacing';
-import {typography} from '../theme/typography';
-import {useTheme} from '../theme/useTheme';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
+import { GridBackground } from '../components/ui/GridBackground';
+import { useVehicleStore } from '../store/useVehicleStore';
+import { palette } from '../theme/colors';
+import { spacing } from '../theme/spacing';
+import { typography } from '../theme/typography';
 
 function StatCard({
   label,
@@ -19,19 +18,17 @@ function StatCard({
   value: string;
   accent?: boolean;
 }) {
-  const theme = useTheme();
-
   return (
-    <GlassCard style={styles.statCard} glow={accent}>
+    <LiquidGlassView style={styles.statCard} mode="regular" tintColor="#0A0E17">
       <Text style={styles.label}>{label}</Text>
       <Text
         style={[
           styles.value,
-          accent && {color: theme.accent.primary},
+          accent && { color: palette.accel },
         ]}>
         {value}
       </Text>
-    </GlassCard>
+    </LiquidGlassView>
   );
 }
 
@@ -47,25 +44,26 @@ export function EnergyScreen() {
           <Text style={styles.title}>ENERGY</Text>
           <Text style={styles.subtitle}>Real-time power flow</Text>
 
-          <GlassCard glow style={styles.flowCard}>
+          {/* Power Flow Section */}
+          <LiquidGlassView style={styles.flowCard} mode="regular" tintColor="#0A0E17">
             <PowerFlowBar powerKw={totalPower} maxKw={150} />
+
             <View style={styles.splitRow}>
               <View style={styles.splitItem}>
                 <Text style={styles.splitLabel}>Rear</Text>
-                <Text style={styles.splitValue}>
-                  {vehicle.rearPowerKw.toFixed(1)} kW
-                </Text>
+                <Text style={styles.splitValue}>{vehicle.rearPowerKw.toFixed(1)} kW</Text>
               </View>
+
               <View style={styles.divider} />
+
               <View style={styles.splitItem}>
                 <Text style={styles.splitLabel}>Front</Text>
-                <Text style={styles.splitValue}>
-                  {vehicle.frontPowerKw.toFixed(1)} kW
-                </Text>
+                <Text style={styles.splitValue}>{vehicle.frontPowerKw.toFixed(1)} kW</Text>
               </View>
             </View>
-          </GlassCard>
+          </LiquidGlassView>
 
+          {/* Stats Grid */}
           <View style={styles.grid}>
             <StatCard
               label="Regen Limit"
@@ -115,14 +113,17 @@ const styles = StyleSheet.create({
   title: {
     ...typography.subtitle,
     color: palette.textPrimary,
+    fontSize: 22,
+    fontWeight: '600',
   },
   subtitle: {
     ...typography.caption,
     color: palette.textMuted,
-    marginTop: -8,
+    marginTop: -6,
   },
   flowCard: {
-    marginTop: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: 20,
   },
   splitRow: {
     flexDirection: 'row',
@@ -136,16 +137,20 @@ const styles = StyleSheet.create({
   splitLabel: {
     ...typography.label,
     color: palette.textMuted,
+    fontSize: 12,
   },
   splitValue: {
     ...typography.value,
     color: palette.textPrimary,
+    fontSize: 18,
+    fontWeight: '600',
     marginTop: 4,
   },
   divider: {
     width: 1,
-    height: 36,
-    backgroundColor: palette.glassBorder,
+    height: 42,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    marginHorizontal: spacing.sm,
   },
   grid: {
     flexDirection: 'row',
@@ -154,15 +159,18 @@ const styles = StyleSheet.create({
   },
   statCard: {
     width: '47%',
+    padding: spacing.md,
+    borderRadius: 18,
   },
   label: {
     ...typography.label,
     color: palette.textMuted,
-    marginBottom: 6,
+    fontSize: 12,
+    marginBottom: 4,
   },
   value: {
-    ...typography.value,
-    color: palette.textPrimary,
     fontSize: 20,
+    fontWeight: '600',
+    color: palette.textPrimary,
   },
 });

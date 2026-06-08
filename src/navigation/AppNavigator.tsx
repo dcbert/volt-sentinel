@@ -1,39 +1,78 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { TabBar, type TabId } from '../components/navigation/TabBar';
+import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
+import React from 'react';
 import { ConnectionScreen } from '../screens/ConnectionScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { EnergyScreen } from '../screens/EnergyScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { VehicleStatusScreen } from '../screens/VehicleStatusScreen';
 import { useVehicleStore } from '../store/useVehicleStore';
-
+import { useTheme } from '../theme/useTheme';
+const Tab = createNativeBottomTabNavigator();
 
 export function AppNavigator() {
-  const [activeTab, setActiveTab] = useState<TabId>('connect');
-  const status = useVehicleStore(state => state.connectionStatus);
-
+  const status = useVehicleStore((state) => state.connectionStatus);
+  const { accent } = useTheme();
   return (
-    <View style={styles.root}>
-      <View style={styles.content}>
-        {activeTab === 'connect' && status !== 'connected' && (
-          <ConnectionScreen onConnected={() => setActiveTab('dashboard')} />
-        )}
-        {activeTab === 'dashboard' && <DashboardScreen />}
-        {activeTab === 'energy' && <EnergyScreen />}
-        {activeTab === 'vehicle' && <VehicleStatusScreen />}
-        {activeTab === 'settings' && <SettingsScreen />}
-      </View>
-      <TabBar activeTab={activeTab} onTabPress={setActiveTab} />
-    </View>
+    <Tab.Navigator
+      screenOptions={{
+        tabBarActiveTintColor: accent.primary,
+      }}
+    >
+      {/* Connect tab only visible when not connected */}
+      {status !== 'connected' && (
+        <Tab.Screen
+          name="Connect"
+          component={ConnectionScreen}
+          options={{
+            title: 'Connect',
+            tabBarIcon: () => ({ sfSymbol: 'link.circle.fill' }),
+          }}
+        />
+      )}
+
+      <Tab.Screen
+        name="Dashboard"
+        component={DashboardScreen}
+        options={{
+          title: 'Drive',
+          tabBarIcon: ({ focused }) => ({
+            sfSymbol: focused ? 'car.fill' : 'car',
+          }),
+        }}
+      />
+
+      <Tab.Screen
+        name="Energy"
+        component={EnergyScreen}
+        options={{
+          title: 'Energy',
+          tabBarIcon: ({ focused }) => ({
+            sfSymbol: focused ? 'bolt.fill' : 'bolt',
+          }),
+        }}
+      />
+
+      <Tab.Screen
+        name="Vehicle"
+        component={VehicleStatusScreen}
+        options={{
+          title: 'Status',
+          tabBarIcon: ({ focused }) => ({
+            sfSymbol: focused ? 'car.side.fill' : 'car.side',
+          }),
+        }}
+      />
+
+      <Tab.Screen
+        name="Settings"
+        component={SettingsScreen}
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ focused }) => ({
+            sfSymbol: focused ? 'gearshape.fill' : 'gearshape',
+          }),
+        }}
+      />
+    </Tab.Navigator>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-  },
-});

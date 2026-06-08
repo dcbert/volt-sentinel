@@ -5,6 +5,7 @@ export const spacing = {
   lg: 16,
   xl: 24,
   xxl: 32,
+  xxxl: 70,
   screenPadding: 20,
   cardRadius: 18,
   buttonRadius: 14,

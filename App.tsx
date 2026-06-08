@@ -1,11 +1,12 @@
+import { NavigationContainer } from '@react-navigation/native';
 import React from 'react';
-import {ActivityIndicator, StatusBar, StyleSheet, View} from 'react-native';
-import {GestureHandlerRootView} from 'react-native-gesture-handler';
-import {SafeAreaProvider} from 'react-native-safe-area-context';
-import {AppNavigator} from './src/navigation/AppNavigator';
-import {useSettingsStore} from './src/store/useSettingsStore';
-import {palette} from './src/theme/colors';
-import {useTheme} from './src/theme/useTheme';
+import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppNavigator } from './src/navigation/AppNavigator';
+import { useSettingsStore } from './src/store/useSettingsStore';
+import { palette } from './src/theme/colors';
+import { useTheme } from './src/theme/useTheme';
 
 function AppShell() {
   const hydrated = useSettingsStore(state => state.hydrated);
@@ -19,7 +20,11 @@ function AppShell() {
     );
   }
 
-  return <AppNavigator />;
+  return (
+    <NavigationContainer>
+      <AppNavigator />
+    </NavigationContainer>
+  );
 }
 
 export default function App() {

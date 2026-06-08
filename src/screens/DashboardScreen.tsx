@@ -1,17 +1,17 @@
-import React, {useMemo} from 'react';
-import {ScrollView, StyleSheet, Text, View} from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
-import {DashboardCard} from '../components/dashboard/DashboardCard';
-import type {DashboardCardId} from '../config/dashboardLayout';
-import {PowerFlowBar} from '../components/gauges/PowerFlowBar';
-import {Speedometer} from '../components/gauges/Speedometer';
-import {ConnectionDot} from '../components/ui/ConnectionDot';
-import {GridBackground} from '../components/ui/GridBackground';
-import {useSettingsStore} from '../store/useSettingsStore';
-import {useVehicleStore} from '../store/useVehicleStore';
-import {palette} from '../theme/colors';
-import {spacing} from '../theme/spacing';
-import {typography} from '../theme/typography';
+import React, { useMemo } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { DashboardCard } from '../components/dashboard/DashboardCard';
+import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
+import { Speedometer } from '../components/gauges/Speedometer';
+import { ConnectionDot } from '../components/ui/ConnectionDot';
+import { GridBackground } from '../components/ui/GridBackground';
+import type { DashboardCardId } from '../config/dashboardLayout';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useVehicleStore } from '../store/useVehicleStore';
+import { palette } from '../theme/colors';
+import { spacing } from '../theme/spacing';
+import { typography } from '../theme/typography';
 
 export function DashboardScreen() {
   const vehicle = useVehicleStore();
@@ -35,7 +35,7 @@ export function DashboardScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Text style={styles.title}>MODEL 3</Text>
+            <Text style={styles.title}>VoltSentinel</Text>
             <ConnectionDot status={vehicle.connectionStatus} />
           </View>
 
@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: spacing.screenPadding,
-    paddingBottom: spacing.xxl,
+    paddingBottom: spacing.xxxl,
     gap: spacing.lg,
   },
   header: {
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   powerSection: {
-    marginTop: spacing.sm,
+    marginTop: 0,
   },
   grid: {
     flexDirection: 'row',

@@ -1,30 +1,33 @@
+import { LiquidGlassView } from '@callstack/liquid-glass';
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import type {DashboardCardId} from '../../config/dashboardLayout';
-import {useSettingsStore} from '../../store/useSettingsStore';
-import {useVehicleStore} from '../../store/useVehicleStore';
-import {palette} from '../../theme/colors';
-import {typography} from '../../theme/typography';
-import {BatteryRing} from '../gauges/BatteryRing';
-import {GlassCard} from '../ui/GlassCard';
+import { StyleSheet, Text, View } from 'react-native';
+import type { DashboardCardId } from '../../config/dashboardLayout';
+import { useSettingsStore } from '../../store/useSettingsStore';
+import { useVehicleStore } from '../../store/useVehicleStore';
+import { palette } from '../../theme/colors';
+import { spacing } from '../../theme/spacing';
+import { typography } from '../../theme/typography';
+import { BatteryRing } from '../gauges/BatteryRing';
 
 interface DashboardCardProps {
   cardId: DashboardCardId;
 }
 
-export function DashboardCard({cardId}: DashboardCardProps) {
+export function DashboardCard({ cardId }: DashboardCardProps) {
   const vehicle = useVehicleStore();
   const units = useSettingsStore(state => state.units);
 
   const content = getCardContent(cardId, vehicle, units);
-  if (!content) {
-    return null;
-  }
+  if (!content) return null;
 
   return (
-    <GlassCard style={styles.card} glow>
+    <LiquidGlassView
+      style={styles.card}
+      mode="regular"
+      tintColor="#0A0E17"
+    >
       {content}
-    </GlassCard>
+    </LiquidGlassView>
   );
 }
 
@@ -36,83 +39,83 @@ function getCardContent(
   switch (cardId) {
     case 'soc':
       return (
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <Text style={styles.label}>State of Charge</Text>
-            <Text style={styles.value}>{vehicle.socUi.toFixed(1)}%</Text>
+        <View style={styles.socContainer}>
+          <View style={styles.socText}>
+            <Text style={styles.label}>STATE OF CHARGE</Text>
+            <Text style={styles.bigValue}>{vehicle.socUi.toFixed(1)}%</Text>
             <Text style={styles.meta}>
               {vehicle.socMin.toFixed(0)}–{vehicle.socMax.toFixed(0)}% band
             </Text>
           </View>
-          <BatteryRing soc={vehicle.socUi} />
+          <BatteryRing soc={vehicle.socUi} size={58} strokeWidth={6} />
         </View>
       );
+
     case 'range':
       return (
-        <>
-          <Text style={styles.label}>Estimated Range</Text>
-          <Text style={styles.value}>
+        <View>
+          <Text style={styles.label}>ESTIMATED RANGE</Text>
+          <Text style={styles.bigValue}>
             {units === 'metric'
               ? `${vehicle.estimatedRangeKm.toFixed(0)} km`
               : `${vehicle.estimatedRangeMi.toFixed(0)} mi`}
           </Text>
-        </>
+        </View>
       );
+
     case 'rearTorque':
       return (
-        <>
-          <Text style={styles.label}>Rear Torque</Text>
-          <Text style={styles.value}>
-            {vehicle.rearTorqueActual.toFixed(0)} Nm
-          </Text>
-        </>
+        <View>
+          <Text style={styles.label}>REAR TORQUE</Text>
+          <Text style={styles.bigValue}>{vehicle.rearTorqueActual.toFixed(0)} Nm</Text>
+        </View>
       );
+
     case 'frontTorque':
       return (
-        <>
-          <Text style={styles.label}>Front Torque</Text>
-          <Text style={styles.value}>
-            {vehicle.frontTorqueActual.toFixed(0)} Nm
-          </Text>
-        </>
+        <View>
+          <Text style={styles.label}>FRONT TORQUE</Text>
+          <Text style={styles.bigValue}>{vehicle.frontTorqueActual.toFixed(0)} Nm</Text>
+        </View>
       );
+
     case 'batteryTemp':
       return (
-        <>
-          <Text style={styles.label}>Battery Temp</Text>
-          <Text style={styles.value}>
-            {vehicle.batteryTempC.toFixed(1)}°C
-          </Text>
-        </>
+        <View>
+          <Text style={styles.label}>BATTERY TEMP</Text>
+          <Text style={styles.bigValue}>{vehicle.batteryTempC.toFixed(1)}°C</Text>
+        </View>
       );
+
     case 'ambientTemp':
       return (
-        <>
-          <Text style={styles.label}>Ambient Temp</Text>
-          <Text style={styles.value}>
-            {vehicle.ambientTempC.toFixed(1)}°C
-          </Text>
-        </>
+        <View>
+          <Text style={styles.label}>AMBIENT TEMP</Text>
+          <Text style={styles.bigValue}>{vehicle.ambientTempC.toFixed(1)}°C</Text>
+        </View>
       );
+
     case 'gear':
       return (
-        <>
-          <Text style={styles.label}>Gear</Text>
+        <View>
+          <Text style={styles.label}>GEAR</Text>
           <Text style={styles.gear}>{vehicle.gear}</Text>
           <Text style={styles.meta}>{vehicle.driveState}</Text>
-        </>
+        </View>
       );
+
     case 'odometer':
       return (
-        <>
-          <Text style={styles.label}>Odometer</Text>
-          <Text style={styles.value}>
+        <View>
+          <Text style={styles.label}>ODOMETER</Text>
+          <Text style={styles.bigValue}>
             {units === 'metric'
               ? `${vehicle.odometerKm.toFixed(1)} km`
               : `${(vehicle.odometerKm * 0.621371).toFixed(1)} mi`}
           </Text>
-        </>
+        </View>
       );
+
     default:
       return null;
   }
@@ -122,35 +125,43 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     minWidth: '46%',
+    padding: spacing.lg,
+    paddingVertical: spacing.md + 4,
+    borderRadius: 22,
   },
-  row: {
+  socContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  flex: {
+  socText: {
     flex: 1,
-    paddingRight: 12,
   },
   label: {
     ...typography.label,
     color: palette.textMuted,
-    marginBottom: 6,
+    fontSize: 11,
+    letterSpacing: 0.5,
+    marginBottom: 2,
   },
-  value: {
-    ...typography.value,
+  bigValue: {
+    fontSize: 26,
+    fontWeight: '700',
     color: palette.textPrimary,
+    includeFontPadding: false,
+    marginTop: 2,
   },
   gear: {
-    fontSize: 40,
+    fontSize: 44,
     fontWeight: '300',
     color: palette.textPrimary,
-    letterSpacing: 4,
+    letterSpacing: 8,
+    marginTop: -2,
   },
   meta: {
     ...typography.caption,
     color: palette.textSecondary,
-    marginTop: 4,
-    textTransform: 'capitalize',
+    marginTop: 6,
+    fontSize: 12,
   },
 });
