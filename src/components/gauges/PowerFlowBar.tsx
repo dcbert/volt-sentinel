@@ -62,8 +62,6 @@ export function PowerFlowBar({ powerKw, maxKw = 120 }: PowerFlowBarProps) {
           <View style={styles.half}>
             <Animated.View style={[styles.regenFill, regenStyle]} />
           </View>
-
-
           <View style={styles.half}>
             <Animated.View style={[styles.accelFill, accelStyle]} />
           </View>
