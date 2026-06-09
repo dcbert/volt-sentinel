@@ -1,10 +1,14 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
 import { formatDistanceToNow } from 'date-fns';
-import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SignalListItem } from '../components/can/SignalListItem';
 import { GridBackground } from '../components/ui/GridBackground';
-import { useVehicleStore } from '../store/useVehicleStore';
+import { ScreenScrollView } from '../components/ui/ScreenScrollView';
+import { makeSignalKey } from '../can/types';
+import { useSettingsStore } from '../store/useSettingsStore';
+import { useAllCustomSignals, useVehicleStore } from '../store/useVehicleStore';
 import { palette } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -20,15 +24,33 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export function VehicleStatusScreen() {
   const vehicle = useVehicleStore();
+  const customMessages = useSettingsStore(state => state.customCANMessages);
+  const liveSignals = useAllCustomSignals();
   const lastUpdate = vehicle.lastUpdate
     ? formatDistanceToNow(vehicle.lastUpdate, { addSuffix: true })
     : 'Never';
+
+  const customExplorerItems = useMemo(
+    () =>
+      customMessages.flatMap(message =>
+        message.signals.map(signal => {
+          const key = makeSignalKey(message.name, signal.name);
+          return {
+            key,
+            signal,
+            message,
+            liveValue: liveSignals[key],
+          };
+        }),
+      ),
+    [customMessages, liveSignals],
+  );
 
   return (
     <View style={styles.root}>
       <GridBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScreenScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.title}>VEHICLE STATUS</Text>
           <Text style={styles.subtitle}>Updated {lastUpdate}</Text>
 
@@ -61,7 +83,30 @@ export function VehicleStatusScreen() {
             <Row label="SOC Max" value={`${vehicle.socMax.toFixed(1)}%`} />
             <Row label="Odometer" value={`${vehicle.odometerKm.toFixed(1)} km`} />
           </LiquidGlassView>
-        </ScrollView>
+
+          {/* Custom Signals */}
+          <Text style={styles.sectionTitle}>Additional / Custom Signals</Text>
+          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+            {customExplorerItems.length === 0 ? (
+              <Text style={styles.emptyText}>
+                No custom messages loaded. Import a pack in Settings → CAN
+                Messages to extend your data.
+              </Text>
+            ) : (
+              customExplorerItems.map(item => (
+                <SignalListItem
+                  key={item.key}
+                  signalKey={item.key}
+                  signalName={item.signal.name}
+                  messageName={item.message.name}
+                  unit={item.signal.unit}
+                  liveValue={item.liveValue}
+                  definition={item.signal}
+                />
+              ))
+            )}
+          </LiquidGlassView>
+        </ScreenScrollView>
       </SafeAreaView>
     </View>
   );
@@ -78,7 +123,6 @@ const styles = StyleSheet.create({
   scroll: {
     padding: spacing.screenPadding,
     gap: spacing.md,
-    paddingBottom: spacing.xxl,
   },
   title: {
     ...typography.subtitle,
@@ -92,6 +136,11 @@ const styles = StyleSheet.create({
     marginTop: -6,
     marginBottom: spacing.md,
     textTransform: 'capitalize',
+  },
+  sectionTitle: {
+    ...typography.label,
+    color: palette.textMuted,
+    marginTop: spacing.sm,
   },
   card: {
     padding: spacing.lg,
@@ -115,5 +164,10 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 15,
     textTransform: 'capitalize',
+  },
+  emptyText: {
+    ...typography.body,
+    color: palette.textSecondary,
+    paddingVertical: spacing.sm,
   },
 });

@@ -1,0 +1,69 @@
+{
+  "$schema": "https://voltsentinel.app/schemas/custom-can-v1.json",
+  "version": "1.0",
+  "app": "VoltSentinel",
+  "exportedAt": "2026-06-09T21:34:00.000Z",
+  "description": "Example extended battery thermal signals pack",
+  "messages": [
+    {
+      "id": 2305,
+      "name": "CellVoltages",
+      "dlc": 8,
+      "category": "Battery",
+      "signals": [
+        {
+          "name": "Cell1_V",
+          "startBit": 0,
+          "bitLength": 16,
+          "isSigned": false,
+          "byteOrder": "intel",
+          "scale": 0.001,
+          "offset": 0,
+          "unit": "V",
+          "precision": 3
+        },
+        {
+          "name": "Cell2_V",
+          "startBit": 16,
+          "bitLength": 16,
+          "isSigned": false,
+          "byteOrder": "intel",
+          "scale": 0.001,
+          "offset": 0,
+          "unit": "V",
+          "precision": 3
+        }
+      ]
+    },
+    {
+      "id": 2306,
+      "name": "ThermalExtended",
+      "dlc": 8,
+      "category": "Thermal",
+      "signals": [
+        {
+          "name": "InletTemp",
+          "startBit": 0,
+          "bitLength": 10,
+          "isSigned": false,
+          "byteOrder": "intel",
+          "scale": 0.125,
+          "offset": -40,
+          "unit": "°C",
+          "precision": 1
+        },
+        {
+          "name": "OutletTemp",
+          "startBit": 10,
+          "bitLength": 10,
+          "isSigned": false,
+          "byteOrder": "intel",
+          "scale": 0.125,
+          "offset": -40,
+          "unit": "°C",
+          "precision": 1
+        }
+      ]
+    }
+  ]
+}

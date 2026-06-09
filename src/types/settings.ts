@@ -1,3 +1,7 @@
+import type {CustomMessageDef, DashboardCardConfig} from '../can/types';
+
+export type {DashboardCardConfig};
+
 export type UnitSystem = 'metric' | 'imperial';
 
 export type ThemeAccent = 'cyan' | 'blue' | 'violet' | 'green';
@@ -5,12 +9,6 @@ export type ThemeAccent = 'cyan' | 'blue' | 'violet' | 'green';
 export interface ConnectionConfig {
   host: string;
   port: number;
-}
-
-export interface DashboardCardConfig {
-  id: string;
-  visible: boolean;
-  order: number;
 }
 
 export type MockDataMode = 'off' | 'inline' | 'server';
@@ -26,4 +24,6 @@ export interface AppSettings {
   mockDataMode: MockDataMode;
   mockScenario: MockScenario;
   dashboardCards: DashboardCardConfig[];
+  customCANMessages: CustomMessageDef[];
+  customCANVersion: number;
 }

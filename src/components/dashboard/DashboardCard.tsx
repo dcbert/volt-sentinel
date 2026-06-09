@@ -2,22 +2,28 @@ import { LiquidGlassView } from '@callstack/liquid-glass';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DashboardCardId } from '../../config/dashboardLayout';
+import type { DashboardCardConfig } from '../../can/types';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { useVehicleStore } from '../../store/useVehicleStore';
+import {
+  getCoreSignalUnit,
+  getCoreSignalValue,
+  useVehicleStore,
+} from '../../store/useVehicleStore';
 import { palette } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { BatteryRing } from '../gauges/BatteryRing';
+import { GenericMetricCard } from './GenericMetricCard';
 
 interface DashboardCardProps {
-  cardId: DashboardCardId;
+  config: DashboardCardConfig;
 }
 
-export function DashboardCard({ cardId }: DashboardCardProps) {
+export function DashboardCard({ config }: DashboardCardProps) {
   const vehicle = useVehicleStore();
   const units = useSettingsStore(state => state.units);
 
-  const content = getCardContent(cardId, vehicle, units);
+  const content = getCardContent(config, vehicle, units);
   if (!content) return null;
 
   return (
@@ -32,10 +38,31 @@ export function DashboardCard({ cardId }: DashboardCardProps) {
 }
 
 function getCardContent(
-  cardId: DashboardCardId,
+  config: DashboardCardConfig,
   vehicle: ReturnType<typeof useVehicleStore.getState>,
   units: 'metric' | 'imperial',
 ) {
+  if (config.type === 'custom-metric' && config.signalKey) {
+    const customSignal = vehicle.customSignals[config.signalKey];
+    const coreValue = getCoreSignalValue(vehicle, config.signalKey);
+    const value = customSignal?.value ?? coreValue;
+    const unit =
+      config.unitOverride ??
+      customSignal?.unit ??
+      getCoreSignalUnit(config.signalKey);
+
+    return (
+      <GenericMetricCard
+        label={config.labelOverride ?? config.signalKey}
+        value={value}
+        unit={unit}
+        precision={config.precision ?? customSignal?.precision ?? 1}
+      />
+    );
+  }
+
+  const cardId = config.id as DashboardCardId;
+
   switch (cardId) {
     case 'soc':
       return (

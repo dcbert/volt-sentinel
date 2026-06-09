@@ -1,7 +1,7 @@
 import dgram from 'react-native-udp';
 import type { CanFrame, ConnectionStatus } from '../types/can';
 import {canDecoder} from '../can/decoder';
-import {CAN_SUBSCRIBE_IDS} from '../can/registry';
+import {getAllSubscribeIds} from '../can/registry';
 import {
   buildKeepAlivePacket,
   buildSubscribePacket,
@@ -128,7 +128,7 @@ class CanService {
     if (!this.socket || this.subscribed) {
       return;
     }
-    const packets = buildSubscribePacket(CAN_SUBSCRIBE_IDS);
+    const packets = buildSubscribePacket(getAllSubscribeIds());
     for (const packet of packets) {
       this.socket.send(
         packet,
@@ -168,19 +168,30 @@ class CanService {
       if (this.status !== 'connected') {
         this.setStatus('connected');
       }
-      const update = canDecoder.decodeBatch(frames);
-      if (Object.keys(update).length > 0) {
-        useVehicleStore.getState().updateSignals(update);
+      const {core, customSignals} = canDecoder.decodeBatch(frames);
+      if (Object.keys(core).length > 0) {
+        useVehicleStore.getState().updateSignals(core);
+      }
+      if (Object.keys(customSignals).length > 0) {
+        useVehicleStore.getState().updateCustomSignals(customSignals);
       }
     }
   }
 
   injectFrames(frames: CanFrame[]) {
-    const update = canDecoder.decodeBatch(frames);
-    if (Object.keys(update).length > 0) {
-      useVehicleStore.getState().updateSignals(update);
+    const {core, customSignals} = canDecoder.decodeBatch(frames);
+    if (Object.keys(core).length > 0) {
+      useVehicleStore.getState().updateSignals(core);
+    }
+    if (Object.keys(customSignals).length > 0) {
+      useVehicleStore.getState().updateCustomSignals(customSignals);
     }
     this.setStatus('connected');
+  }
+
+  resubscribe() {
+    this.subscribed = false;
+    this.subscribe();
   }
 }
 

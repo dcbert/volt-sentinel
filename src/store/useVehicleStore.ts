@@ -5,6 +5,9 @@ import type {
   Gear,
   VehicleSignalUpdate,
 } from '../types/can';
+import type {CustomSignalValue} from '../can/types';
+import {CORE_SIGNAL_UNITS} from '../can/types';
+import type {CoreSignalKey} from '../can/types';
 
 export interface VehicleState {
   connectionStatus: ConnectionStatus;
@@ -38,14 +41,18 @@ export interface VehicleState {
   dischargePowerLimitKw: number;
   totalDischargeKwh: number;
   totalChargeKwh: number;
+  customSignals: Record<string, CustomSignalValue>;
   setConnectionStatus: (status: ConnectionStatus) => void;
   updateSignals: (update: Partial<VehicleSignalUpdate>) => void;
+  updateCustomSignals: (
+    updates: Record<string, Partial<CustomSignalValue>>,
+  ) => void;
   reset: () => void;
 }
 
 const initialVehicle: Omit<
   VehicleState,
-  'setConnectionStatus' | 'updateSignals' | 'reset'
+  'setConnectionStatus' | 'updateSignals' | 'updateCustomSignals' | 'reset'
 > = {
   connectionStatus: 'disconnected',
   lastUpdate: null,
@@ -78,6 +85,7 @@ const initialVehicle: Omit<
   dischargePowerLimitKw: 0,
   totalDischargeKwh: 0,
   totalChargeKwh: 0,
+  customSignals: {},
 };
 
 export const useVehicleStore = create<VehicleState>(set => ({
@@ -89,5 +97,46 @@ export const useVehicleStore = create<VehicleState>(set => ({
       ...update,
       lastUpdate: Date.now(),
     })),
+  updateCustomSignals: updates =>
+    set(state => {
+      const nextCustomSignals = {...state.customSignals};
+      const timestamp = Date.now();
+      for (const [key, partial] of Object.entries(updates)) {
+        nextCustomSignals[key] = {
+          ...nextCustomSignals[key],
+          ...partial,
+          lastUpdate: partial.lastUpdate ?? timestamp,
+        } as CustomSignalValue;
+      }
+      return {
+        customSignals: nextCustomSignals,
+        lastUpdate: timestamp,
+      };
+    }),
   reset: () => set({...initialVehicle}),
 }));
+
+export function useCustomSignal(key: string): CustomSignalValue | undefined {
+  return useVehicleStore(state => state.customSignals[key]);
+}
+
+export function useAllCustomSignals(): Record<string, CustomSignalValue> {
+  return useVehicleStore(state => state.customSignals);
+}
+
+export function getCoreSignalValue(
+  state: VehicleState,
+  key: string,
+): number | string | undefined {
+  if (key in state) {
+    const value = state[key as keyof VehicleState];
+    if (typeof value === 'number' || typeof value === 'string') {
+      return value;
+    }
+  }
+  return undefined;
+}
+
+export function getCoreSignalUnit(key: string): string | undefined {
+  return CORE_SIGNAL_UNITS[key as CoreSignalKey];
+}

@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { GlowButton } from '../components/ui/GlowButton';
+import { useScrollBottomInset } from '../hooks/useScrollBottomInset';
 import { canService } from '../services/CanService';
 import { mockCanService } from '../services/MockCanService';
 import { useSettingsStore } from '../store/useSettingsStore';
@@ -30,6 +31,7 @@ interface ConnectionScreenProps {
 
 export function ConnectionScreen({ onConnected }: ConnectionScreenProps) {
   const { accent } = useTheme();
+  const bottomInset = useScrollBottomInset();
   const connection = useSettingsStore(state => state.connection);
   const mockDataMode = useSettingsStore(state => state.mockDataMode);
   const mockScenario = useSettingsStore(state => state.mockScenario);
@@ -84,7 +86,7 @@ export function ConnectionScreen({ onConnected }: ConnectionScreenProps) {
     <View style={styles.root}>
       {/* <GridBackground /> */}
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <View style={styles.content}>
+        <View style={[styles.content, {paddingBottom: bottomInset}]}>
           {/* Pulsing connection ring */}
           <Animated.View
             style={[
@@ -186,7 +188,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.screenPadding,
-    paddingBottom: spacing.md,
     gap: spacing.xl,
   },
   wifiRing: {

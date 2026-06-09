@@ -3,7 +3,7 @@ import React from 'react';
 import { ConnectionScreen } from '../screens/ConnectionScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
 import { EnergyScreen } from '../screens/EnergyScreen';
-import { SettingsScreen } from '../screens/SettingsScreen';
+import { SettingsNavigator } from './SettingsNavigator';
 import { VehicleStatusScreen } from '../screens/VehicleStatusScreen';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { useTheme } from '../theme/useTheme';
@@ -65,7 +65,7 @@ export function AppNavigator() {
 
       <Tab.Screen
         name="Settings"
-        component={SettingsScreen}
+        component={SettingsNavigator}
         options={{
           title: 'Settings',
           tabBarIcon: ({ focused }) => ({

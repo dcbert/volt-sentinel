@@ -1,9 +1,10 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
 import { GridBackground } from '../components/ui/GridBackground';
+import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { palette } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -40,7 +41,7 @@ export function EnergyScreen() {
     <View style={styles.root}>
       <GridBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScreenScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.title}>ENERGY</Text>
           <Text style={styles.subtitle}>Real-time power flow</Text>
 
@@ -91,7 +92,7 @@ export function EnergyScreen() {
               value={`${vehicle.batteryCurrent.toFixed(1)} A`}
             />
           </View>
-        </ScrollView>
+        </ScreenScrollView>
       </SafeAreaView>
     </View>
   );
@@ -108,7 +109,6 @@ const styles = StyleSheet.create({
   scroll: {
     padding: spacing.screenPadding,
     gap: spacing.lg,
-    paddingBottom: spacing.xxl,
   },
   title: {
     ...typography.subtitle,

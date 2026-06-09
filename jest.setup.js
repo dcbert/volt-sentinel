@@ -43,3 +43,38 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   removeItem: jest.fn(() => Promise.resolve()),
   clear: jest.fn(() => Promise.resolve()),
 }));
+
+jest.mock('react-native-document-picker', () => ({
+  __esModule: true,
+  default: {
+    types: {json: 'json', plainText: 'plainText'},
+    pickSingle: jest.fn(),
+    isCancel: jest.fn(() => false),
+  },
+}));
+
+jest.mock('react-native-fs', () => ({
+  __esModule: true,
+  default: {
+    CachesDirectoryPath: '/tmp',
+    readFile: jest.fn(() => Promise.resolve('{}')),
+    writeFile: jest.fn(() => Promise.resolve()),
+  },
+}));
+
+jest.mock('react-native-share', () => ({
+  __esModule: true,
+  default: {
+    open: jest.fn(() => Promise.resolve()),
+  },
+}));
+
+jest.mock('react-native-bottom-tabs', () => {
+  const React = require('react');
+  return {
+    __esModule: true,
+    default: ({children}) => children,
+    BottomTabBarHeightContext: React.createContext(88),
+    useBottomTabBarHeight: jest.fn(() => 88),
+  };
+});

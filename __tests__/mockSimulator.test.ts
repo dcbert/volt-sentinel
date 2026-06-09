@@ -6,12 +6,12 @@ import {parsePandaPacket} from '../src/services/pandaProtocol';
 describe('mock simulator', () => {
   it('generates decodable driving frames', () => {
     const frames = generateMockFrames(42, 'driving');
-    const update = canDecoder.decodeBatch(frames);
+    const {core} = canDecoder.decodeBatch(frames);
 
-    expect(update.speedKph).toBeGreaterThan(0);
-    expect(update.socUi).toBeGreaterThan(10);
-    expect(update.gear).toBe('D');
-    expect(update.rearPowerKw).toBeDefined();
+    expect(core.speedKph).toBeGreaterThan(0);
+    expect(core.socUi).toBeGreaterThan(10);
+    expect(core.gear).toBe('D');
+    expect(core.rearPowerKw).toBeDefined();
   });
 
   it('packs frames into a valid Panda batch', () => {

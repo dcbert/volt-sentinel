@@ -1,8 +1,9 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import React, { useState } from 'react';
 import {
   Pressable,
-  ScrollView,
   StyleSheet,
   Switch,
   Text,
@@ -10,15 +11,21 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SignalPickerModal } from '../components/can/SignalPickerModal';
 import { GlowButton } from '../components/ui/GlowButton';
 import { GridBackground } from '../components/ui/GridBackground';
+import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import {
-  DASHBOARD_CARD_LABELS,
-  type DashboardCardId,
+  getCardLabel,
 } from '../config/dashboardLayout';
+import type { SettingsStackParamList } from '../navigation/SettingsNavigator';
 import { canService } from '../services/CanService';
 import { mockCanService } from '../services/MockCanService';
-import { getMockServerHost, useSettingsStore } from '../store/useSettingsStore';
+import {
+  createCustomDashboardCard,
+  getMockServerHost,
+  useSettingsStore,
+} from '../store/useSettingsStore';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { ACCENT_COLORS, palette } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -58,6 +65,8 @@ function Chip({
 }
 
 export function SettingsScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const settings = useSettingsStore();
   const status = useVehicleStore(state => state.connectionStatus);
   const { accent } = useTheme();
@@ -65,6 +74,7 @@ export function SettingsScreen() {
   const [host, setHost] = useState(settings.connection.host);
   const [port, setPort] = useState(String(settings.connection.port));
   const [reconnecting, setReconnecting] = useState(false);
+  const [pickerVisible, setPickerVisible] = useState(false);
 
   const handleReconnect = async () => {
     setReconnecting(true);
@@ -88,7 +98,7 @@ export function SettingsScreen() {
     <View style={styles.root}>
       <GridBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScreenScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.title}>SETTINGS</Text>
 
           {/* Connection */}
@@ -148,6 +158,19 @@ export function SettingsScreen() {
             ))}
           </View>
 
+          {/* CAN Messages */}
+          <SectionTitle>CAN Messages</SectionTitle>
+          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+            <Text style={styles.meta}>
+              Import custom signal definitions and explore live decoded values.
+            </Text>
+            <GlowButton
+              title="MANAGE CAN MESSAGES"
+              onPress={() => navigation.navigate('CustomCAN')}
+              style={styles.canButton}
+            />
+          </LiquidGlassView>
+
           {/* Dashboard Layout */}
           <SectionTitle>Dashboard Layout</SectionTitle>
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
@@ -155,27 +178,59 @@ export function SettingsScreen() {
               .sort((a, b) => a.order - b.order)
               .map(card => (
                 <View key={card.id} style={styles.cardRow}>
-                  <View style={styles.cardInfo}>
-                    <Text style={styles.cardLabel}>
-                      {DASHBOARD_CARD_LABELS[card.id as DashboardCardId]}
+                  <View style={styles.cardTextBlock}>
+                    <Text style={styles.cardLabel} numberOfLines={2}>
+                      {getCardLabel(card)}
                     </Text>
-                    <View style={styles.moveRow}>
-                      <Pressable onPress={() => settings.moveCard(card.id, 'up')}>
-                        <Text style={styles.moveAction}>↑</Text>
-                      </Pressable>
-                      <Pressable onPress={() => settings.moveCard(card.id, 'down')}>
-                        <Text style={styles.moveAction}>↓</Text>
-                      </Pressable>
-                    </View>
+                    {card.type === 'custom-metric' && card.signalKey ? (
+                      <Text
+                        style={styles.cardMeta}
+                        numberOfLines={1}
+                        ellipsizeMode="middle">
+                        {card.signalKey}
+                      </Text>
+                    ) : null}
                   </View>
-                  <Switch
-                    value={card.visible}
-                    onValueChange={() => settings.toggleCardVisibility(card.id)}
-                    trackColor={{ false: '#333', true: accent.muted }}
-                    thumbColor={card.visible ? accent.primary : '#888'}
-                  />
+
+                  <View style={styles.cardActions}>
+                                        {card.type === 'custom-metric' ? (
+                      <Pressable
+                        onPress={() => settings.removeDashboardCard(card.id)}
+                        hitSlop={8}>
+                        <Text style={styles.removeAction}>✕</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable
+                      onPress={() => settings.moveCard(card.id, 'up')}
+                      hitSlop={8}>
+                      <Text style={styles.moveAction}>↑</Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={() => settings.moveCard(card.id, 'down')}
+                      hitSlop={8}>
+                      <Text style={styles.moveAction}>↓</Text>
+                    </Pressable>
+
+                  </View>
+
+                  <View style={styles.switchWrap}>
+                    <Switch
+                      value={card.visible}
+                      onValueChange={() =>
+                        settings.toggleCardVisibility(card.id)
+                      }
+                      trackColor={{ false: '#333', true: accent.muted }}
+                      thumbColor={card.visible ? accent.primary : '#888'}
+                    />
+                  </View>
                 </View>
               ))}
+
+            <Pressable onPress={() => setPickerVisible(true)}>
+              <Text style={[styles.reset, { color: accent.primary }]}>
+                ＋ Add Custom Signal Card
+              </Text>
+            </Pressable>
 
             <Pressable onPress={settings.resetDashboardLayout}>
               <Text style={[styles.reset, { color: accent.primary }]}>
@@ -183,6 +238,16 @@ export function SettingsScreen() {
               </Text>
             </Pressable>
           </LiquidGlassView>
+
+          <SignalPickerModal
+            visible={pickerVisible}
+            onClose={() => setPickerVisible(false)}
+            onSelect={option => {
+              settings.addOrUpdateDashboardCustomCard(
+                createCustomDashboardCard(option.key, option.label, option.unit),
+              );
+            }}
+          />
 
           {/* Development */}
           <SectionTitle>Development</SectionTitle>
@@ -231,7 +296,7 @@ export function SettingsScreen() {
               />
             </View>
           </LiquidGlassView>
-        </ScrollView>
+        </ScreenScrollView>
       </SafeAreaView>
     </View>
   );
@@ -248,7 +313,6 @@ const styles = StyleSheet.create({
   scroll: {
     padding: spacing.screenPadding,
     gap: spacing.md,
-    paddingBottom: spacing.xxl,
   },
   title: {
     ...typography.subtitle,
@@ -309,29 +373,52 @@ const styles = StyleSheet.create({
   cardRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     paddingVertical: 14,
+    gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(255,255,255,0.08)',
   },
-  cardInfo: {
+  cardTextBlock: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    minWidth: 0,
+    paddingRight: spacing.xs,
   },
   cardLabel: {
     ...typography.body,
     color: palette.textPrimary,
-    flex: 1,
     fontSize: 16,
+    fontWeight: '600',
   },
-  moveRow: {
+  cardMeta: {
+    ...typography.caption,
+    color: palette.textMuted,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  cardActions: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    alignItems: 'center',
+    flexShrink: 0,
+    gap: 2,
+  },
+  switchWrap: {
+    flexShrink: 0,
+    marginLeft: spacing.xs,
+  },
+  canButton: {
+    marginTop: spacing.md,
+  },
+  removeAction: {
+    color: '#FF6B6B',
+    fontSize: 18,
+    paddingHorizontal: 8,
+    fontWeight: '600',
   },
   moveAction: {
     color: palette.textSecondary,
     fontSize: 20,
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
+    fontWeight: '600',
   },
   reset: {
     ...typography.caption,

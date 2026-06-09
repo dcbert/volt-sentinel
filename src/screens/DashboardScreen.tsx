@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DashboardCard } from '../components/dashboard/DashboardCard';
+import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
 import { Speedometer } from '../components/gauges/Speedometer';
 import { ConnectionDot } from '../components/ui/ConnectionDot';
 import { GridBackground } from '../components/ui/GridBackground';
-import type { DashboardCardId } from '../config/dashboardLayout';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { palette } from '../theme/colors';
@@ -22,8 +22,7 @@ export function DashboardScreen() {
     () =>
       [...dashboardCards]
         .filter(card => card.visible)
-        .sort((a, b) => a.order - b.order)
-        .map(card => card.id as DashboardCardId),
+        .sort((a, b) => a.order - b.order),
     [dashboardCards],
   );
 
@@ -31,7 +30,7 @@ export function DashboardScreen() {
     <View style={styles.root}>
       <GridBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScrollView
+        <ScreenScrollView
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
@@ -49,11 +48,11 @@ export function DashboardScreen() {
           </View>
 
           <View style={styles.grid}>
-            {visibleCards.map(cardId => (
-              <DashboardCard key={cardId} cardId={cardId} />
+            {visibleCards.map(card => (
+              <DashboardCard key={card.id} config={card} />
             ))}
           </View>
-        </ScrollView>
+        </ScreenScrollView>
       </SafeAreaView>
     </View>
   );
@@ -69,7 +68,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     paddingHorizontal: spacing.screenPadding,
-    paddingBottom: spacing.xxxl,
     gap: spacing.lg,
   },
   header: {

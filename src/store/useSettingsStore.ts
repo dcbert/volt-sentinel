@@ -2,13 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {Platform} from 'react-native';
 import {create} from 'zustand';
 import {createJSONStorage, persist} from 'zustand/middleware';
+import type {CustomMessageDef, DashboardCardConfig} from '../can/types';
+import {makeSignalKey} from '../can/types';
+import {getAllAvailableSignalOptions} from '../can/registry';
+import {
+  DEFAULT_DASHBOARD_CARDS,
+  migrateDashboardCards,
+} from '../config/dashboardLayout';
 import type {
   AppSettings,
-  DashboardCardConfig,
   MockDataMode,
   MockScenario,
 } from '../types/settings';
-import {DEFAULT_DASHBOARD_CARDS} from '../config/dashboardLayout';
 
 const SETTINGS_KEY = 'voltsentinel-settings-v2';
 
@@ -28,6 +33,8 @@ const defaultSettings: AppSettings = {
   mockDataMode: __DEV__ ? 'server' : 'off',
   mockScenario: 'driving',
   dashboardCards: DEFAULT_DASHBOARD_CARDS,
+  customCANMessages: [],
+  customCANVersion: 1,
 };
 
 interface SettingsState extends AppSettings {
@@ -43,10 +50,28 @@ interface SettingsState extends AppSettings {
   toggleCardVisibility: (cardId: string) => void;
   moveCard: (cardId: string, direction: 'up' | 'down') => void;
   resetDashboardLayout: () => void;
+  setCustomCANMessages: (messages: CustomMessageDef[]) => void;
+  importCustomCANMessages: (messages: CustomMessageDef[]) => void;
+  toggleCustomMessageEnabled: (id: number, enabled?: boolean) => void;
+  removeCustomMessage: (id: number) => void;
+  resetCustomCAN: () => void;
+  addOrUpdateDashboardCustomCard: (config: DashboardCardConfig) => void;
+  removeDashboardCard: (cardId: string) => void;
+  updateDashboardCard: (
+    cardId: string,
+    patch: Partial<DashboardCardConfig>,
+  ) => void;
 }
 
 function sortCards(cards: DashboardCardConfig[]): DashboardCardConfig[] {
   return [...cards].sort((a, b) => a.order - b.order);
+}
+
+function nextCardOrder(cards: DashboardCardConfig[]): number {
+  if (cards.length === 0) {
+    return 0;
+  }
+  return Math.max(...cards.map(card => card.order)) + 1;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -98,14 +123,72 @@ export const useSettingsStore = create<SettingsState>()(
       },
       resetDashboardLayout: () =>
         set({dashboardCards: DEFAULT_DASHBOARD_CARDS}),
+      setCustomCANMessages: customCANMessages =>
+        set({customCANMessages, customCANVersion: 1}),
+      importCustomCANMessages: customCANMessages =>
+        set({customCANMessages, customCANVersion: 1}),
+      toggleCustomMessageEnabled: (id, enabled) =>
+        set({
+          customCANMessages: get().customCANMessages.map(message =>
+            message.id === id
+              ? {...message, enabled: enabled ?? !message.enabled}
+              : message,
+          ),
+        }),
+      removeCustomMessage: id =>
+        set({
+          customCANMessages: get().customCANMessages.filter(
+            message => message.id !== id,
+          ),
+        }),
+      resetCustomCAN: () => set({customCANMessages: [], customCANVersion: 1}),
+      addOrUpdateDashboardCustomCard: config => {
+        const cards = get().dashboardCards;
+        const existingIndex = cards.findIndex(card => card.id === config.id);
+        if (existingIndex >= 0) {
+          const next = [...cards];
+          next[existingIndex] = {...next[existingIndex], ...config};
+          set({dashboardCards: next});
+          return;
+        }
+
+        set({
+          dashboardCards: [
+            ...cards,
+            {
+              ...config,
+              type: 'custom-metric',
+              order: config.order ?? nextCardOrder(cards),
+              visible: config.visible ?? true,
+            },
+          ],
+        });
+      },
+      removeDashboardCard: cardId =>
+        set({
+          dashboardCards: get().dashboardCards.filter(card => card.id !== cardId),
+        }),
+      updateDashboardCard: (cardId, patch) =>
+        set({
+          dashboardCards: get().dashboardCards.map(card =>
+            card.id === cardId ? {...card, ...patch} : card,
+          ),
+        }),
     }),
     {
       name: SETTINGS_KEY,
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
-      migrate: (persisted: unknown) => {
-        const state = persisted as Partial<AppSettings>;
-        return {
+      version: 3,
+      migrate: (persisted: unknown, version) => {
+        const state = persisted as Partial<AppSettings> & {
+          dashboardCards?: Array<Partial<DashboardCardConfig> & {id: string; visible: boolean; order: number}>;
+        };
+
+        const migratedCards = migrateDashboardCards(
+          state.dashboardCards ?? DEFAULT_DASHBOARD_CARDS,
+        );
+
+        const base = {
           ...defaultSettings,
           ...state,
           mockDataMode:
@@ -115,7 +198,21 @@ export const useSettingsStore = create<SettingsState>()(
           useMockData: state.mockDataMode
             ? state.mockDataMode === 'inline'
             : Boolean(state.useMockData),
+          dashboardCards: migratedCards,
+          customCANMessages: state.customCANMessages ?? [],
+          customCANVersion: state.customCANVersion ?? 1,
         };
+
+        if (version < 3) {
+          return {
+            ...base,
+            dashboardCards: migrateDashboardCards(base.dashboardCards),
+            customCANMessages: base.customCANMessages ?? [],
+            customCANVersion: 1,
+          };
+        }
+
+        return base;
       },
       onRehydrateStorage: () => () => {
         useSettingsStore.setState({hydrated: true});
@@ -123,3 +220,34 @@ export const useSettingsStore = create<SettingsState>()(
     },
   ),
 );
+
+export function createCustomDashboardCard(
+  signalKey: string,
+  labelOverride?: string,
+  unitOverride?: string,
+  precision?: number,
+): DashboardCardConfig {
+  const option = getAllAvailableSignalOptions().find(item => item.key === signalKey);
+  const id = `custom-${signalKey.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+  return {
+    id,
+    type: 'custom-metric',
+    visible: true,
+    order: nextCardOrder(useSettingsStore.getState().dashboardCards),
+    signalKey,
+    labelOverride: labelOverride ?? option?.label ?? signalKey,
+    unitOverride: unitOverride ?? option?.unit,
+    precision,
+  };
+}
+
+export function getCustomSignalKeysFromSettings(): string[] {
+  const messages = useSettingsStore.getState().customCANMessages;
+  const keys: string[] = [];
+  for (const message of messages) {
+    for (const signal of message.signals) {
+      keys.push(makeSignalKey(message.name, signal.name));
+    }
+  }
+  return keys;
+}
