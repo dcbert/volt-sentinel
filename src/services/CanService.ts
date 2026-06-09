@@ -8,6 +8,7 @@ import {
   isPandaAck,
   parsePandaPacket,
 } from './pandaProtocol';
+import {notifyCanData} from './loggingBridge';
 import {useVehicleStore} from '../store/useVehicleStore';
 
 type StatusListener = (status: ConnectionStatus) => void;
@@ -168,24 +169,28 @@ class CanService {
       if (this.status !== 'connected') {
         this.setStatus('connected');
       }
-      const {core, customSignals} = canDecoder.decodeBatch(frames);
+      const decoded = canDecoder.decodeBatch(frames);
+      const {core, customSignals} = decoded;
       if (Object.keys(core).length > 0) {
         useVehicleStore.getState().updateSignals(core);
       }
       if (Object.keys(customSignals).length > 0) {
         useVehicleStore.getState().updateCustomSignals(customSignals);
       }
+      notifyCanData(frames, decoded);
     }
   }
 
   injectFrames(frames: CanFrame[]) {
-    const {core, customSignals} = canDecoder.decodeBatch(frames);
+    const decoded = canDecoder.decodeBatch(frames);
+    const {core, customSignals} = decoded;
     if (Object.keys(core).length > 0) {
       useVehicleStore.getState().updateSignals(core);
     }
     if (Object.keys(customSignals).length > 0) {
       useVehicleStore.getState().updateCustomSignals(customSignals);
     }
+    notifyCanData(frames, decoded);
     this.setStatus('connected');
   }
 

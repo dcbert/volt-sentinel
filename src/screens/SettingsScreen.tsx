@@ -1,8 +1,9 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  Alert,
   Pressable,
   StyleSheet,
   Switch,
@@ -12,15 +13,23 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SignalPickerModal } from '../components/can/SignalPickerModal';
+import { ExportFormatSheet } from '../components/logging/ExportFormatSheet';
+import { LogSessionCard } from '../components/logging/LogSessionCard';
+import { LoggingStatusCard } from '../components/logging/LoggingStatusCard';
+import { SessionDetailSheet } from '../components/logging/SessionDetailSheet';
 import { GlowButton } from '../components/ui/GlowButton';
+import { useToast } from '../components/ui/Toast';
 import { GridBackground } from '../components/ui/GridBackground';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import {
   getCardLabel,
 } from '../config/dashboardLayout';
+import type { ExportFormat, LogSessionMetadata } from '../config/logging';
 import type { SettingsStackParamList } from '../navigation/SettingsNavigator';
 import { canService } from '../services/CanService';
+import { loggingService } from '../services/LoggingService';
 import { mockCanService } from '../services/MockCanService';
+import { useLoggingStore } from '../store/useLoggingStore';
 import {
   createCustomDashboardCard,
   getMockServerHost,
@@ -68,13 +77,28 @@ export function SettingsScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const settings = useSettingsStore();
+  const pastSessions = useLoggingStore(state => state.pastSessions);
+  const loadPastSessions = useLoggingStore(state => state.loadPastSessions);
+  const deleteSession = useLoggingStore(state => state.deleteSession);
+  const deleteAllSessions = useLoggingStore(state => state.deleteAllSessions);
   const status = useVehicleStore(state => state.connectionStatus);
   const { accent } = useTheme();
+  const { showToast } = useToast();
 
   const [host, setHost] = useState(settings.connection.host);
   const [port, setPort] = useState(String(settings.connection.port));
   const [reconnecting, setReconnecting] = useState(false);
   const [pickerVisible, setPickerVisible] = useState(false);
+  const [selectedSession, setSelectedSession] =
+    useState<LogSessionMetadata | null>(null);
+  const [detailVisible, setDetailVisible] = useState(false);
+  const [exportVisible, setExportVisible] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    void loadPastSessions();
+  }, [loadPastSessions]);
 
   const handleReconnect = async () => {
     setReconnecting(true);
@@ -92,6 +116,68 @@ export function SettingsScreen() {
     } finally {
       setReconnecting(false);
     }
+  };
+
+  const handleExport = async (format: ExportFormat) => {
+    if (!selectedSession) {
+      return;
+    }
+    setExporting(true);
+    try {
+      const path = await loggingService.exportSession(
+        selectedSession.sessionId,
+        format,
+      );
+      await loggingService.shareExportedFile(path, format);
+      showToast(`Exported as ${format.toUpperCase()}`, 'success');
+      setExportVisible(false);
+    } catch (error) {
+      console.warn('Export failed', error);
+      showToast('Export failed. Try JSONL export.', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleDeleteSession = async () => {
+    if (!selectedSession) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deleteSession(selectedSession.sessionId);
+      showToast('Session deleted', 'success');
+      setDetailVisible(false);
+      setSelectedSession(null);
+    } catch (error) {
+      console.warn('Delete failed', error);
+      showToast('Could not delete session', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const confirmDeleteAll = () => {
+    Alert.alert(
+      'Delete All Logs',
+      'This permanently removes every saved CAN log session.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete All',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await deleteAllSessions();
+              showToast('All logs deleted', 'success');
+            } catch (error) {
+              console.warn('Delete all failed', error);
+              showToast('Could not delete logs', 'error');
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (
@@ -286,17 +372,49 @@ export function SettingsScreen() {
               ))}
             </View>
 
-            <View style={styles.toggleRow}>
-              <Text style={styles.toggleLabel}>CAN logging</Text>
-              <Switch
-                value={settings.loggingEnabled}
-                onValueChange={settings.setLoggingEnabled}
-                trackColor={{ false: '#333', true: accent.muted }}
-                thumbColor={settings.loggingEnabled ? accent.primary : '#888'}
-              />
-            </View>
+            <LoggingStatusCard />
+
+            {pastSessions.length > 0 ? (
+              <>
+                <Text style={styles.pastSessionsTitle}>Past Sessions</Text>
+                {pastSessions.map((session, index) => (
+                  <LogSessionCard
+                    key={session.sessionId}
+                    session={session}
+                    recent={index === 0}
+                    onPress={() => {
+                      setSelectedSession(session);
+                      setDetailVisible(true);
+                    }}
+                  />
+                ))}
+                <Pressable onPress={confirmDeleteAll}>
+                  <Text style={styles.deleteAll}>Delete all logs</Text>
+                </Pressable>
+              </>
+            ) : null}
           </LiquidGlassView>
         </ScreenScrollView>
+
+        <SessionDetailSheet
+          visible={detailVisible}
+          session={selectedSession}
+          onClose={() => setDetailVisible(false)}
+          onExport={() => {
+            setDetailVisible(false);
+            setExportVisible(true);
+          }}
+          onDelete={handleDeleteSession}
+          deleting={deleting}
+        />
+
+        <ExportFormatSheet
+          visible={exportVisible}
+          sessionLabel={selectedSession?.sessionId}
+          loading={exporting}
+          onClose={() => setExportVisible(false)}
+          onExport={handleExport}
+        />
       </SafeAreaView>
     </View>
   );
@@ -446,5 +564,18 @@ const styles = StyleSheet.create({
     color: palette.textMuted,
     marginTop: spacing.md,
     marginBottom: spacing.xs,
+  },
+  pastSessionsTitle: {
+    ...typography.label,
+    color: palette.textMuted,
+    marginTop: spacing.lg,
+    marginBottom: spacing.xs,
+  },
+  deleteAll: {
+    ...typography.caption,
+    color: '#FF6B6B',
+    fontWeight: '700',
+    marginTop: spacing.sm,
+    textAlign: 'center',
   },
 });

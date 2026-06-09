@@ -1,24 +1,47 @@
 import { NavigationContainer } from '@react-navigation/native';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  AppState,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ToastProvider } from './src/components/ui/Toast';
+import { ToastProvider, useToast } from './src/components/ui/Toast';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { customCANService } from './src/services/CustomCANService';
+import { wireLoggingBridge } from './src/services/loggingBridge';
+import { useLoggingStore } from './src/store/useLoggingStore';
 import { useSettingsStore } from './src/store/useSettingsStore';
 import { palette } from './src/theme/colors';
 import { useTheme } from './src/theme/useTheme';
 
-function AppShell() {
+function AppShellContent() {
   const hydrated = useSettingsStore(state => state.hydrated);
   const {accent} = useTheme();
+  const {showToast} = useToast();
 
   useEffect(() => {
     if (hydrated) {
+      wireLoggingBridge(message => showToast(message, 'error'));
       customCANService.bootstrapFromSettings();
+      void useLoggingStore.getState().loadPastSessions();
     }
-  }, [hydrated]);
+  }, [hydrated, showToast]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      if (nextState === 'background' || nextState === 'inactive') {
+        const {isLogging, isPaused, pauseSession} = useLoggingStore.getState();
+        if (isLogging && !isPaused) {
+          pauseSession();
+        }
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   if (!hydrated) {
     return (
@@ -35,6 +58,14 @@ function AppShell() {
   );
 }
 
+function AppShell() {
+  return (
+    <ToastProvider>
+      <AppShellContent />
+    </ToastProvider>
+  );
+}
+
 export default function App() {
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -43,9 +74,7 @@ export default function App() {
           barStyle="light-content"
           backgroundColor={palette.background}
         />
-        <ToastProvider>
-          <AppShell />
-        </ToastProvider>
+        <AppShell />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

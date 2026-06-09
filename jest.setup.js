@@ -57,8 +57,15 @@ jest.mock('react-native-fs', () => ({
   __esModule: true,
   default: {
     CachesDirectoryPath: '/tmp',
+    DocumentDirectoryPath: '/documents',
     readFile: jest.fn(() => Promise.resolve('{}')),
     writeFile: jest.fn(() => Promise.resolve()),
+    appendFile: jest.fn(() => Promise.resolve()),
+    mkdir: jest.fn(() => Promise.resolve()),
+    exists: jest.fn(() => Promise.resolve(false)),
+    readDir: jest.fn(() => Promise.resolve([])),
+    stat: jest.fn(() => Promise.resolve({size: 0})),
+    unlink: jest.fn(() => Promise.resolve()),
   },
 }));
 
