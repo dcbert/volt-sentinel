@@ -2,7 +2,10 @@
 
 **Source:** Model 3 CAN bus IDs and data - Google Sheet / PDF export
 **Date extracted:** 2026-06-07
+**Project:** VoltSentinel (Tesla CAN monitor)
 **Warning:** This spreadsheet is out of date. Refer to the latest DBC file for production use. Message list on the last sheet of the original document.
+
+> This file serves as the **authoritative signal reference** for the CAN decoders implemented in `src/can/messages/`. Only a curated high-value subset is currently wired into the live registry (see `src/can/registry.ts` and `docs/MAIN.md`).
 
 **Legend:**
 - CAN ID: Hexadecimal identifier
@@ -397,9 +400,12 @@
 
 **End of document.**
 
-This file contains every CAN ID and signal description extracted from the provided spreadsheet/PDF. Use it as the foundation for your DBC decoder in the React Native app.
+This file contains every CAN ID and signal description extracted from the provided spreadsheet/PDF. It is the source of truth for bit positions, scales, and offsets used by VoltSentinel's decoder.
 
-For implementation priority in your TeslaCAN app:
+### Currently Implemented in the App
+
+See `src/can/registry.ts` and the individual files under `src/can/messages/`. The following were prioritized and are live:
+
 1. 0x257 (Speed)
 2. 0x292 (SOC)
 3. 0x108 / 0x186 (Torque)
@@ -408,5 +414,10 @@ For implementation priority in your TeslaCAN app:
 6. 0x3B6 (Odometer)
 7. 0x118 (Gear / Drive State)
 8. 0x132 (Battery Voltage/Current)
+9. 0x33A (Range)
+10. 0x252 (Power Limits)
+11. 0x3D2 (Total Energy)
+
+When adding support for additional messages, keep the bit definitions here in sync and add a corresponding `MessageDefinition` + registration.
 
 ---
