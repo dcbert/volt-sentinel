@@ -1,9 +1,9 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import Svg, {Circle} from 'react-native-svg';
-import {palette} from '../../theme/colors';
-import {typography} from '../../theme/typography';
-import {useTheme} from '../../theme/useTheme';
+import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { palette } from '../../theme/colors';
+import { typography } from '../../theme/typography';
+import { useTheme } from '../../theme/useTheme';
 
 interface BatteryRingProps {
   soc: number;
@@ -44,8 +44,7 @@ export function BatteryRing({soc, size = 72}: BatteryRingProps) {
         />
       </Svg>
       <View style={styles.center}>
-        <Text style={styles.value}>{clamped.toFixed(0)}</Text>
-        <Text style={styles.unit}>%</Text>
+        <Text style={styles.value}>{clamped.toFixed(0)}%</Text>
       </View>
     </View>
   );

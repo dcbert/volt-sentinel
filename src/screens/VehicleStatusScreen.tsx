@@ -8,7 +8,8 @@ import { GridBackground } from '../components/ui/GridBackground';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import { makeSignalKey } from '../can/types';
 import { useSettingsStore } from '../store/useSettingsStore';
-import { useAllCustomSignals, useVehicleStore } from '../store/useVehicleStore';
+import { useVehicleStore } from '../store/useVehicleStore';
+import { useShallow } from 'zustand/react/shallow';
 import { palette } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -23,9 +24,28 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function VehicleStatusScreen() {
-  const vehicle = useVehicleStore();
+  const vehicle = useVehicleStore(
+    useShallow(state => ({
+      lastUpdate: state.lastUpdate,
+      driveState: state.driveState,
+      gear: state.gear,
+      pedalPosition: state.pedalPosition,
+      brakePedal: state.brakePedal,
+      coolantTempPowertrainC: state.coolantTempPowertrainC,
+      ambientTempC: state.ambientTempC,
+      batteryTempC: state.batteryTempC,
+      rearTorqueRequest: state.rearTorqueRequest,
+      rearTorqueActual: state.rearTorqueActual,
+      frontTorqueActual: state.frontTorqueActual,
+      socMin: state.socMin,
+      socAvg: state.socAvg,
+      socMax: state.socMax,
+      odometerKm: state.odometerKm,
+      customSignals: state.customSignals,
+    })),
+  );
   const customMessages = useSettingsStore(state => state.customCANMessages);
-  const liveSignals = useAllCustomSignals();
+  const liveSignals = vehicle.customSignals;
   const lastUpdate = vehicle.lastUpdate
     ? formatDistanceToNow(vehicle.lastUpdate, { addSuffix: true })
     : 'Never';

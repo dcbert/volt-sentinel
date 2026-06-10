@@ -1,6 +1,6 @@
-import {z} from 'zod';
-import type {CustomCANFile, CustomMessageDef} from '../types';
-import {CAN_MESSAGE_REGISTRY} from '../registry';
+import { z } from 'zod';
+import { CAN_MESSAGE_REGISTRY } from '../registry';
+import type { CustomCANFile, CustomMessageDef } from '../types';
 
 const hexIdRegex = /^0x[0-9A-Fa-f]+$/;
 
@@ -101,15 +101,16 @@ export function getCoreMessageIds(): Set<number> {
 }
 
 export function validateNoCoreCollision(
-  messages: Array<{id: number | string; name: string}>,
+  messages: Array<{id: number | string; name: string; duplicated?: boolean}>,
 ): void {
   const coreIds = getCoreMessageIds();
   for (const message of messages) {
     const id = normalizeId(message.id);
     if (coreIds.has(id)) {
-      throw new Error(
-        `Duplicate message ID 0x${id.toString(16).toUpperCase()} already exists in core registry`,
-      );
+      message.duplicated = true;
+      // throw new Error(
+      //   `Duplicate message ID 0x${id.toString(16).toUpperCase()} already exists in core registry`,
+      // );
     }
   }
 }
@@ -130,7 +131,7 @@ export function parseCustomCANFile(json: unknown): CustomCANFile {
     app: parsed.data.app,
     description: parsed.data.description,
     exportedAt: parsed.data.exportedAt,
-    messages: parsed.data.messages.map(message => ({
+    messages: parsed.data.messages.filter(message => !message.duplicated).map(message => ({
       id: normalizeId(message.id),
       name: message.name,
       dlc: message.dlc,

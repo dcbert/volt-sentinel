@@ -1,5 +1,5 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { DashboardCardId } from '../../config/dashboardLayout';
 import type { DashboardCardConfig } from '../../can/types';
@@ -8,22 +8,71 @@ import {
   getCoreSignalUnit,
   getCoreSignalValue,
   useVehicleStore,
+  type VehicleState,
 } from '../../store/useVehicleStore';
 import { palette } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
 import { BatteryRing } from '../gauges/BatteryRing';
 import { GenericMetricCard } from './GenericMetricCard';
+import { useShallow } from 'zustand/react/shallow';
 
 interface DashboardCardProps {
   config: DashboardCardConfig;
 }
 
-export function DashboardCard({ config }: DashboardCardProps) {
-  const vehicle = useVehicleStore();
+function buildCardSelector(config: DashboardCardConfig) {
+  if (config.type === 'custom-metric' && config.signalKey) {
+    const signalKey = config.signalKey;
+    return (state: VehicleState) => ({
+      customSignal: state.customSignals[signalKey],
+      coreValue: getCoreSignalValue(state, signalKey),
+    });
+  }
+
+  const cardId = config.id as DashboardCardId;
+  return (state: VehicleState) => {
+    switch (cardId) {
+      case 'soc':
+        return {
+          socUi: state.socUi,
+          socMin: state.socMin,
+          socMax: state.socMax,
+        };
+      case 'range':
+        return {
+          estimatedRangeKm: state.estimatedRangeKm,
+          estimatedRangeMi: state.estimatedRangeMi,
+        };
+      case 'rearTorque':
+        return {rearTorqueActual: state.rearTorqueActual};
+      case 'frontTorque':
+        return {frontTorqueActual: state.frontTorqueActual};
+      case 'batteryTemp':
+        return {batteryTempC: state.batteryTempC};
+      case 'ambientTemp':
+        return {ambientTempC: state.ambientTempC};
+      case 'gear':
+        return {gear: state.gear, driveState: state.driveState};
+      case 'odometer':
+        return {odometerKm: state.odometerKm};
+      default:
+        return {};
+    }
+  };
+}
+
+export const DashboardCard = React.memo(function DashboardCard({
+  config,
+}: DashboardCardProps) {
+  const selector = useMemo(
+    () => buildCardSelector(config),
+    [config.id, config.type, config.signalKey],
+  );
+  const data = useVehicleStore(useShallow(selector));
   const units = useSettingsStore(state => state.units);
 
-  const content = getCardContent(config, vehicle, units);
+  const content = getCardContent(config, data, units);
   if (!content) return null;
 
   return (
@@ -35,16 +84,18 @@ export function DashboardCard({ config }: DashboardCardProps) {
       {content}
     </LiquidGlassView>
   );
-}
+});
 
 function getCardContent(
   config: DashboardCardConfig,
-  vehicle: ReturnType<typeof useVehicleStore.getState>,
+  data: Record<string, unknown>,
   units: 'metric' | 'imperial',
 ) {
   if (config.type === 'custom-metric' && config.signalKey) {
-    const customSignal = vehicle.customSignals[config.signalKey];
-    const coreValue = getCoreSignalValue(vehicle, config.signalKey);
+    const customSignal = data.customSignal as
+      | {value?: number | string; unit?: string; precision?: number}
+      | undefined;
+    const coreValue = data.coreValue as number | string | undefined;
     const value = customSignal?.value ?? coreValue;
     const unit =
       config.unitOverride ??
@@ -69,12 +120,15 @@ function getCardContent(
         <View style={styles.socContainer}>
           <View style={styles.socText}>
             <Text style={styles.label}>STATE OF CHARGE</Text>
-            <Text style={styles.bigValue}>{vehicle.socUi.toFixed(1)}%</Text>
+            <Text style={styles.bigValue}>
+              {(data.socUi as number).toFixed(1)}%
+            </Text>
             <Text style={styles.meta}>
-              {vehicle.socMin.toFixed(0)}–{vehicle.socMax.toFixed(0)}% band
+              {(data.socMin as number).toFixed(0)}–
+              {(data.socMax as number).toFixed(0)}% band
             </Text>
           </View>
-          <BatteryRing soc={vehicle.socUi} size={58} strokeWidth={6} />
+          <BatteryRing soc={data.socUi as number} size={58} strokeWidth={6} />
         </View>
       );
 
@@ -84,8 +138,8 @@ function getCardContent(
           <Text style={styles.label}>ESTIMATED RANGE</Text>
           <Text style={styles.bigValue}>
             {units === 'metric'
-              ? `${vehicle.estimatedRangeKm.toFixed(0)} km`
-              : `${vehicle.estimatedRangeMi.toFixed(0)} mi`}
+              ? `${(data.estimatedRangeKm as number).toFixed(0)} km`
+              : `${(data.estimatedRangeMi as number).toFixed(0)} mi`}
           </Text>
         </View>
       );
@@ -94,7 +148,9 @@ function getCardContent(
       return (
         <View>
           <Text style={styles.label}>REAR TORQUE</Text>
-          <Text style={styles.bigValue}>{vehicle.rearTorqueActual.toFixed(0)} Nm</Text>
+          <Text style={styles.bigValue}>
+            {(data.rearTorqueActual as number).toFixed(0)} Nm
+          </Text>
         </View>
       );
 
@@ -102,7 +158,9 @@ function getCardContent(
       return (
         <View>
           <Text style={styles.label}>FRONT TORQUE</Text>
-          <Text style={styles.bigValue}>{vehicle.frontTorqueActual.toFixed(0)} Nm</Text>
+          <Text style={styles.bigValue}>
+            {(data.frontTorqueActual as number).toFixed(0)} Nm
+          </Text>
         </View>
       );
 
@@ -110,7 +168,9 @@ function getCardContent(
       return (
         <View>
           <Text style={styles.label}>BATTERY TEMP</Text>
-          <Text style={styles.bigValue}>{vehicle.batteryTempC.toFixed(1)}°C</Text>
+          <Text style={styles.bigValue}>
+            {(data.batteryTempC as number).toFixed(1)}°C
+          </Text>
         </View>
       );
 
@@ -118,7 +178,9 @@ function getCardContent(
       return (
         <View>
           <Text style={styles.label}>AMBIENT TEMP</Text>
-          <Text style={styles.bigValue}>{vehicle.ambientTempC.toFixed(1)}°C</Text>
+          <Text style={styles.bigValue}>
+            {(data.ambientTempC as number).toFixed(1)}°C
+          </Text>
         </View>
       );
 
@@ -126,8 +188,8 @@ function getCardContent(
       return (
         <View>
           <Text style={styles.label}>GEAR</Text>
-          <Text style={styles.gear}>{vehicle.gear}</Text>
-          <Text style={styles.meta}>{vehicle.driveState}</Text>
+          <Text style={styles.gear}>{data.gear as string}</Text>
+          <Text style={styles.meta}>{data.driveState as string}</Text>
         </View>
       );
 
@@ -137,8 +199,8 @@ function getCardContent(
           <Text style={styles.label}>ODOMETER</Text>
           <Text style={styles.bigValue}>
             {units === 'metric'
-              ? `${vehicle.odometerKm.toFixed(1)} km`
-              : `${(vehicle.odometerKm * 0.621371).toFixed(1)} mi`}
+              ? `${(data.odometerKm as number).toFixed(1)} km`
+              : `${((data.odometerKm as number) * 0.621371).toFixed(1)} mi`}
           </Text>
         </View>
       );

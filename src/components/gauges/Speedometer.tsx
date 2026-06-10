@@ -2,9 +2,10 @@ import { LiquidGlassView } from '@callstack/liquid-glass';
 import React, { useEffect } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   useAnimatedProps,
   useSharedValue,
-  withSpring
+  withSpring,
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useSettingsStore } from '../../store/useSettingsStore';
@@ -36,11 +37,12 @@ export function Speedometer({ speedKph, speedMph }: SpeedometerProps) {
 
   // Arc animation (buttery)
   useEffect(() => {
+    cancelAnimation(progress);
     progress.value = withSpring(displaySpeed / MAX_SPEED, {
       damping: 16,
       stiffness: 140,
     });
-  }, [displaySpeed]);
+  }, [displaySpeed, progress]);
 
   const animatedProps = useAnimatedProps(() => ({
     strokeDashoffset: CIRCUMFERENCE * (1 - progress.value),

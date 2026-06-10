@@ -13,51 +13,64 @@ import { useTheme } from '../../theme/useTheme';
 
 interface PowerFlowBarProps {
   powerKw: number;
-  maxKw?: number;
+  maxKw?: number;   // discharge limit (positive)
+  minKw?: number;   // regen limit (can be positive or negative, we take abs)
 }
 
-export function PowerFlowBar({ powerKw, maxKw = 120 }: PowerFlowBarProps) {
+export function PowerFlowBar({ powerKw, maxKw = 120, minKw = 120 }: PowerFlowBarProps) {
   const { accent } = useTheme();
+
   const fill = useSharedValue(0);
+  const isRegenSv = useSharedValue(powerKw < 0);
 
-  const isRegen = powerKw < 0;
-  const normalized = Math.min(Math.abs(powerKw) / maxKw, 1);
-  const displayValue = Math.abs(powerKw);
-
+  // Drive animation from props (reliable)
   useEffect(() => {
-    fill.value = withSpring(normalized, {
-      damping: 16,
-      stiffness: 160,
+    const isReg = powerKw < 0;
+    isRegenSv.value = isReg;
+
+    const denom = isReg ? Math.abs(minKw) : maxKw;
+    const safeDenom = Math.max(denom, 0.1); // avoid div by zero
+    const target = Math.min(Math.abs(powerKw) / safeDenom, 1);
+
+    fill.value = withSpring(target, {
+      damping: 22,
+      stiffness: 110,
+      mass: 0.9,
+      restSpeedThreshold: 0.005,
+      restDisplacementThreshold: 0.005,
     });
-  }, [normalized]);
+  }, [powerKw, maxKw, minKw]);
 
   const regenStyle = useAnimatedStyle(() => ({
-    width: isRegen ? `${fill.value * 48}%` : '0%',
+    width: isRegenSv.value ? `${fill.value * 100}%` : '0%',
   }));
 
   const accelStyle = useAnimatedStyle(() => ({
-    width: !isRegen ? `${fill.value * 48}%` : '0%',
+    width: !isRegenSv.value ? `${fill.value * 100}%` : '0%',
   }));
 
-  // Dynamic color for the center value
+  const isRegen = powerKw < 0;
+  const displayValue = Math.abs(powerKw);
   const valueColor = isRegen ? palette.regen : palette.accel;
 
   return (
     <LiquidGlassView style={styles.glass} tintColor="#0A0E17">
       <View style={styles.wrapper}>
-        {/* Top Labels */}
         <View style={styles.labels}>
-          <Text style={[styles.label, { color: palette.regen }]}>REGEN</Text>
-          <View style={styles.valueContainer}>
-          <Text style={[styles.powerValue, { color: valueColor }]}>
-            {displayValue.toFixed(1)}
+          <Text style={[styles.label, { color: palette.regen }]}>
+            REGEN {Math.round(Math.abs(minKw))} kW
           </Text>
-          <Text style={styles.powerUnit}>kW</Text>
-        </View>
-          <Text style={[styles.label, { color: palette.accel }]}>ACCEL</Text>
+          <View style={styles.valueContainer}>
+            <Text style={[styles.powerValue, { color: valueColor }]}>
+              {displayValue.toFixed(1)}
+            </Text>
+            <Text style={styles.powerUnit}>kW</Text>
+          </View>
+          <Text style={[styles.label, { color: palette.accel }]}>
+            ACCEL {Math.round(maxKw)} kW
+          </Text>
         </View>
 
-        {/* Power Bar */}
         <View style={styles.track}>
           <View style={styles.half}>
             <Animated.View style={[styles.regenFill, regenStyle]} />
@@ -66,7 +79,6 @@ export function PowerFlowBar({ powerKw, maxKw = 120 }: PowerFlowBarProps) {
             <Animated.View style={[styles.accelFill, accelStyle]} />
           </View>
         </View>
-
       </View>
     </LiquidGlassView>
   );
@@ -99,31 +111,24 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
     flexDirection: 'row',
     overflow: 'hidden',
-    alignItems: 'center',
   },
   half: {
     flex: 1,
     height: '100%',
     justifyContent: 'center',
   },
-  centerLine: {
-    width: 2.5,
-    height: '65%',
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    borderRadius: 2,
-  },
   regenFill: {
-    height: '100%',
+    height: '98%',
     backgroundColor: palette.regen,
-    borderTopRightRadius: 999,
-    borderBottomRightRadius: 999,
+    borderTopRightRadius: 0,
+    borderBottomRightRadius: 0,
     alignSelf: 'flex-end',
   },
   accelFill: {
-    height: '100%',
+    height: '98%',
     backgroundColor: palette.accel,
-    borderTopLeftRadius: 999,
-    borderBottomLeftRadius: 999,
+    borderTopLeftRadius: 0,
+    borderBottomLeftRadius: 0,
   },
   valueContainer: {
     flexDirection: 'row',

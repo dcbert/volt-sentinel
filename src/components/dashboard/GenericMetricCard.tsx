@@ -1,12 +1,6 @@
-import React, {useEffect} from 'react';
+import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
 import {palette} from '../../theme/colors';
-import {spacing} from '../../theme/spacing';
 import {typography} from '../../theme/typography';
 
 interface GenericMetricCardProps {
@@ -22,19 +16,7 @@ export function GenericMetricCard({
   unit,
   precision = 1,
 }: GenericMetricCardProps) {
-  const animatedValue = useSharedValue(0);
   const isNumber = typeof value === 'number';
-
-  useEffect(() => {
-    if (isNumber) {
-      animatedValue.value = withSpring(value);
-    }
-  }, [animatedValue, isNumber, value]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: isNumber ? 1 : 1,
-  }));
-
   const displayValue =
     value === undefined
       ? '—'
@@ -45,9 +27,7 @@ export function GenericMetricCard({
   return (
     <View>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
-      <Animated.Text style={[styles.bigValue, animatedStyle]}>
-        {displayValue}
-      </Animated.Text>
+      <Text style={styles.bigValue}>{displayValue}</Text>
       {unit ? <Text style={styles.unit}>{unit}</Text> : null}
     </View>
   );

@@ -2,6 +2,7 @@ import { LiquidGlassView } from '@callstack/liquid-glass';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
 import { GridBackground } from '../components/ui/GridBackground';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
@@ -34,7 +35,18 @@ function StatCard({
 }
 
 export function EnergyScreen() {
-  const vehicle = useVehicleStore();
+  const vehicle = useVehicleStore(
+    useShallow(state => ({
+      rearPowerKw: state.rearPowerKw,
+      frontPowerKw: state.frontPowerKw,
+      regenPowerLimitKw: state.regenPowerLimitKw,
+      dischargePowerLimitKw: state.dischargePowerLimitKw,
+      totalDischargeKwh: state.totalDischargeKwh,
+      totalChargeKwh: state.totalChargeKwh,
+      batteryVoltage: state.batteryVoltage,
+      batteryCurrent: state.batteryCurrent,
+    })),
+  );
   const totalPower = vehicle.rearPowerKw + vehicle.frontPowerKw;
 
   return (
@@ -47,7 +59,7 @@ export function EnergyScreen() {
 
           {/* Power Flow Section */}
           <LiquidGlassView style={styles.flowCard} mode="regular" tintColor="#0A0E17">
-            <PowerFlowBar powerKw={totalPower} maxKw={150} />
+            <PowerFlowBar powerKw={totalPower} maxKw={vehicle.dischargePowerLimitKw} minKw={vehicle.regenPowerLimitKw} />
 
             <View style={styles.splitRow}>
               <View style={styles.splitItem}>

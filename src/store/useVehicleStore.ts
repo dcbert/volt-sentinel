@@ -47,12 +47,20 @@ export interface VehicleState {
   updateCustomSignals: (
     updates: Record<string, Partial<CustomSignalValue>>,
   ) => void;
+  applyCanBatch: (batch: {
+    core: Partial<VehicleSignalUpdate>;
+    customSignals: Record<string, Partial<CustomSignalValue>>;
+  }) => void;
   reset: () => void;
 }
 
 const initialVehicle: Omit<
   VehicleState,
-  'setConnectionStatus' | 'updateSignals' | 'updateCustomSignals' | 'reset'
+  | 'setConnectionStatus'
+  | 'updateSignals'
+  | 'updateCustomSignals'
+  | 'applyCanBatch'
+  | 'reset'
 > = {
   connectionStatus: 'disconnected',
   lastUpdate: null,
@@ -92,11 +100,7 @@ export const useVehicleStore = create<VehicleState>(set => ({
   ...initialVehicle,
   setConnectionStatus: status => set({connectionStatus: status}),
   updateSignals: update =>
-    set(state => ({
-      ...state,
-      ...update,
-      lastUpdate: Date.now(),
-    })),
+    set({...update, lastUpdate: Date.now()}),
   updateCustomSignals: updates =>
     set(state => {
       const nextCustomSignals = {...state.customSignals};
@@ -110,6 +114,29 @@ export const useVehicleStore = create<VehicleState>(set => ({
       }
       return {
         customSignals: nextCustomSignals,
+        lastUpdate: timestamp,
+      };
+    }),
+  applyCanBatch: ({core, customSignals}) =>
+    set(state => {
+      const timestamp = Date.now();
+      let nextCustom = state.customSignals;
+      const customKeys = Object.keys(customSignals);
+
+      if (customKeys.length > 0) {
+        nextCustom = {...state.customSignals};
+        for (const [key, partial] of Object.entries(customSignals)) {
+          nextCustom[key] = {
+            ...nextCustom[key],
+            ...partial,
+            lastUpdate: partial.lastUpdate ?? timestamp,
+          } as CustomSignalValue;
+        }
+      }
+
+      return {
+        ...core,
+        customSignals: nextCustom,
         lastUpdate: timestamp,
       };
     }),

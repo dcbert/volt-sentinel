@@ -1,12 +1,13 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useShallow } from 'zustand/react/shallow';
 import { DashboardCard } from '../components/dashboard/DashboardCard';
-import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
 import { Speedometer } from '../components/gauges/Speedometer';
 import { ConnectionDot } from '../components/ui/ConnectionDot';
 import { GridBackground } from '../components/ui/GridBackground';
+import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { palette } from '../theme/colors';
@@ -14,9 +15,20 @@ import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
 export function DashboardScreen() {
-  const vehicle = useVehicleStore();
+  const {connectionStatus, speedKph, speedMph, rearPowerKw, frontPowerKw, regenPowerLimitKw, dischargePowerLimitKw} =
+    useVehicleStore(
+      useShallow(state => ({
+        connectionStatus: state.connectionStatus,
+        speedKph: state.speedKph,
+        speedMph: state.speedMph,
+        rearPowerKw: state.rearPowerKw,
+        frontPowerKw: state.frontPowerKw,
+      regenPowerLimitKw: state.regenPowerLimitKw,
+      dischargePowerLimitKw: state.dischargePowerLimitKw,
+      })),
+    );
   const dashboardCards = useSettingsStore(state => state.dashboardCards);
-  const totalPower = vehicle.rearPowerKw + vehicle.frontPowerKw;
+  const totalPower = rearPowerKw + frontPowerKw;
 
   const visibleCards = useMemo(
     () =>
@@ -35,16 +47,13 @@ export function DashboardScreen() {
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
             <Text style={styles.title}>VoltSentinel</Text>
-            <ConnectionDot status={vehicle.connectionStatus} />
+            <ConnectionDot status={connectionStatus} />
           </View>
 
-          <Speedometer
-            speedKph={vehicle.speedKph}
-            speedMph={vehicle.speedMph}
-          />
+          <Speedometer speedKph={speedKph} speedMph={speedMph} />
 
           <View style={styles.powerSection}>
-            <PowerFlowBar powerKw={totalPower} />
+            <PowerFlowBar powerKw={totalPower} minKw={regenPowerLimitKw} maxKw={dischargePowerLimitKw} />
           </View>
 
           <View style={styles.grid}>

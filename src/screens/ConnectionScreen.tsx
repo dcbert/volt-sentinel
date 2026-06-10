@@ -1,4 +1,4 @@
-import { LiquidGlassView } from '@callstack/liquid-glass'; // ← Liquid Glass
+import { LiquidGlassView } from '@callstack/liquid-glass';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -6,15 +6,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { ConnectionDot } from '../components/ui/ConnectionDot';
 import { GlowButton } from '../components/ui/GlowButton';
+import { GridBackground } from '../components/ui/GridBackground';
 import { useScrollBottomInset } from '../hooks/useScrollBottomInset';
 import { canService } from '../services/CanService';
 import { mockCanService } from '../services/MockCanService';
@@ -38,26 +33,12 @@ export function ConnectionScreen({ onConnected }: ConnectionScreenProps) {
   const status = useVehicleStore(state => state.connectionStatus);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const pulse = useSharedValue(0.4);
-
-  useEffect(() => {
-    pulse.value = withRepeat(
-      withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      true,
-    );
-  }, [pulse]);
 
   useEffect(() => {
     if (status === 'connected') {
       onConnected?.();
     }
   }, [status, onConnected]);
-
-  const ringStyle = useAnimatedStyle(() => ({
-    opacity: pulse.value,
-    transform: [{ scale: 0.9 + pulse.value * 0.15 }],
-  }));
 
   const handleConnect = async () => {
     setLoading(true);
@@ -84,20 +65,19 @@ export function ConnectionScreen({ onConnected }: ConnectionScreenProps) {
 
   return (
     <View style={styles.root}>
-      {/* <GridBackground /> */}
+      <GridBackground />
       <SafeAreaView style={styles.safe} edges={['top']}>
         <View style={[styles.content, {paddingBottom: bottomInset}]}>
-          {/* Pulsing connection ring */}
-          <Animated.View
-            style={[
-              styles.wifiRing,
-              ringStyle,
-              { borderColor: accent.primary, shadowColor: accent.primary },
-            ]}
-          />
-
-          <Text style={styles.brand}>VoltSentinel</Text>
-          <Text style={styles.subtitle}>Tesla CAN Monitor</Text>
+          <View style={styles.header}>
+            <Text style={styles.title}>Connect to OBD</Text>
+            <Text style={styles.lead}>
+              Link your Panda adapter to start monitoring CAN data.
+            </Text>
+            <ConnectionDot
+              status={status}
+              label={status === 'disconnected' ? 'NOT CONNECTED' : undefined}
+            />
+          </View>
 
           {/* Liquid Glass Instructions Card */}
           <LiquidGlassView
@@ -186,32 +166,22 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
+    paddingTop: spacing.xxxl,
     paddingHorizontal: spacing.screenPadding,
     gap: spacing.xl,
   },
-  wifiRing: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 2,
-    alignSelf: 'center',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 24,
+  header: {
+    gap: spacing.sm,
   },
-  brand: {
+  title: {
     ...typography.title,
     color: palette.textPrimary,
-    textAlign: 'center',
-    fontSize: 32,
-    letterSpacing: 1,
+    fontSize: 30,
   },
-  subtitle: {
-    ...typography.subtitle,
+  lead: {
+    ...typography.body,
     color: palette.textSecondary,
-    textAlign: 'center',
-    marginTop: -12,
   },
   glassCard: {
     borderRadius: spacing.cardRadius,

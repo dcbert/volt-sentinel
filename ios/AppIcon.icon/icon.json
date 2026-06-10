@@ -1,0 +1,58 @@
+{
+  "fill" : {
+    "linear-gradient" : [
+      "srgb:0.00000,0.25859,0.65504,1.00000",
+      "extended-srgb:0.00000,0.53333,1.00000,1.00000"
+    ],
+    "orientation" : {
+      "start" : {
+        "x" : 0.5,
+        "y" : 0
+      },
+      "stop" : {
+        "x" : 0.5,
+        "y" : 0.7
+      }
+    }
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill" : {
+            "linear-gradient" : [
+              "srgb:0.65203,0.59148,0.90577,0.78058",
+              "srgb:1.00000,0.95616,0.99733,0.78058"
+            ],
+            "orientation" : {
+              "start" : {
+                "x" : 0,
+                "y" : 1
+              },
+              "stop" : {
+                "x" : 0.9554794520547946,
+                "y" : 0.11279160863509749
+              }
+            }
+          },
+          "image-name" : "bolt-svgrepo-com (1) 2.svg",
+          "name" : "bolt-svgrepo-com (1) 2"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}
