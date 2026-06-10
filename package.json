@@ -8,9 +8,7 @@
     "lint": "eslint .",
     "start": "react-native start",
     "test": "jest",
-    "mock:adapter": "tsx scripts/mock-adapter-server.ts",
-    "mock:adapter:charging": "MOCK_SCENARIO=charging tsx scripts/mock-adapter-server.ts",
-    "mock:adapter:parked": "MOCK_SCENARIO=parked tsx scripts/mock-adapter-server.ts"
+    "mock:adapter": "tsx scripts/mock-adapter-server.ts"
   },
   "dependencies": {
     "@bottom-tabs/react-navigation": "^1.2.0",
