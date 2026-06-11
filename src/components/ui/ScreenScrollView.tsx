@@ -1,5 +1,5 @@
 import React from 'react';
-import {ScrollView, type ScrollViewProps} from 'react-native';
+import {ScrollView, StyleSheet, type ScrollViewProps} from 'react-native';
 import {useScrollBottomInset} from '../../hooks/useScrollBottomInset';
 
 interface ScreenScrollViewProps extends ScrollViewProps {
@@ -9,6 +9,7 @@ interface ScreenScrollViewProps extends ScrollViewProps {
 export function ScreenScrollView({
   contentContainerStyle,
   bottomInsetExtra,
+  style,
   ...props
 }: ScreenScrollViewProps) {
   const bottomInset = useScrollBottomInset(bottomInsetExtra);
@@ -16,10 +17,22 @@ export function ScreenScrollView({
   return (
     <ScrollView
       {...props}
+      style={[styles.scroll, style]}
       contentContainerStyle={[
+        styles.content,
         {paddingBottom: bottomInset},
         contentContainerStyle,
       ]}
+      showsVerticalScrollIndicator={false}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    flexGrow: 1,
+  },
+});

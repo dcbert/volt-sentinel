@@ -1,11 +1,11 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useShallow } from 'zustand/react/shallow';
 import { PowerFlowBar } from '../components/gauges/PowerFlowBar';
-import { GridBackground } from '../components/ui/GridBackground';
+import { ScreenFrame } from '../components/ui/ScreenFrame';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
+import { useOrientation } from '../hooks/useOrientation';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { palette } from '../theme/colors';
 import { spacing } from '../theme/spacing';
@@ -15,13 +15,18 @@ function StatCard({
   label,
   value,
   accent,
+  compact = false,
 }: {
   label: string;
   value: string;
   accent?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <LiquidGlassView style={styles.statCard} mode="regular" tintColor="#0A0E17">
+    <LiquidGlassView
+      style={[styles.statCard, compact && styles.statCardCompact]}
+      mode="regular"
+      tintColor="#0A0E17">
       <Text style={styles.label}>{label}</Text>
       <Text
         style={[
@@ -35,6 +40,7 @@ function StatCard({
 }
 
 export function EnergyScreen() {
+  const { isLandscape } = useOrientation();
   const vehicle = useVehicleStore(
     useShallow(state => ({
       rearPowerKw: state.rearPowerKw,
@@ -49,77 +55,98 @@ export function EnergyScreen() {
   );
   const totalPower = vehicle.rearPowerKw + vehicle.frontPowerKw;
 
+  const stats = (
+    <View style={[styles.grid, isLandscape && styles.gridLandscape]}>
+      <StatCard
+        label="Regen Limit"
+        value={`${vehicle.regenPowerLimitKw.toFixed(1)} kW`}
+        compact={isLandscape}
+      />
+      <StatCard
+        label="Discharge Limit"
+        value={`${vehicle.dischargePowerLimitKw.toFixed(1)} kW`}
+        compact={isLandscape}
+      />
+      <StatCard
+        label="Total Discharge"
+        value={`${vehicle.totalDischargeKwh.toFixed(1)} kWh`}
+        compact={isLandscape}
+      />
+      <StatCard
+        label="Total Charge"
+        value={`${vehicle.totalChargeKwh.toFixed(1)} kWh`}
+        accent
+        compact={isLandscape}
+      />
+      <StatCard
+        label="Battery Voltage"
+        value={`${vehicle.batteryVoltage.toFixed(1)} V`}
+        compact={isLandscape}
+      />
+      <StatCard
+        label="Battery Current"
+        value={`${vehicle.batteryCurrent.toFixed(1)} A`}
+        compact={isLandscape}
+      />
+    </View>
+  );
+
+  const flowCard = (
+    <LiquidGlassView style={styles.flowCard} mode="regular" tintColor="#0A0E17">
+      <PowerFlowBar
+        powerKw={totalPower}
+        maxKw={vehicle.dischargePowerLimitKw}
+        minKw={vehicle.regenPowerLimitKw}
+      />
+
+      <View style={styles.splitRow}>
+        <View style={styles.splitItem}>
+          <Text style={styles.splitLabel}>Rear</Text>
+          <Text style={styles.splitValue}>
+            {vehicle.rearPowerKw.toFixed(1)} kW
+          </Text>
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.splitItem}>
+          <Text style={styles.splitLabel}>Front</Text>
+          <Text style={styles.splitValue}>
+            {vehicle.frontPowerKw.toFixed(1)} kW
+          </Text>
+        </View>
+      </View>
+    </LiquidGlassView>
+  );
+
   return (
-    <View style={styles.root}>
-      <GridBackground />
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScreenScrollView contentContainerStyle={styles.scroll}>
+    <ScreenFrame>
+      <ScreenScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          isLandscape && styles.scrollLandscape,
+        ]}>
           <Text style={styles.title}>ENERGY</Text>
           <Text style={styles.subtitle}>Real-time power flow</Text>
 
-          {/* Power Flow Section */}
-          <LiquidGlassView style={styles.flowCard} mode="regular" tintColor="#0A0E17">
-            <PowerFlowBar powerKw={totalPower} maxKw={vehicle.dischargePowerLimitKw} minKw={vehicle.regenPowerLimitKw} />
-
-            <View style={styles.splitRow}>
-              <View style={styles.splitItem}>
-                <Text style={styles.splitLabel}>Rear</Text>
-                <Text style={styles.splitValue}>{vehicle.rearPowerKw.toFixed(1)} kW</Text>
-              </View>
-
-              <View style={styles.divider} />
-
-              <View style={styles.splitItem}>
-                <Text style={styles.splitLabel}>Front</Text>
-                <Text style={styles.splitValue}>{vehicle.frontPowerKw.toFixed(1)} kW</Text>
-              </View>
+          {isLandscape ? (
+            <View style={styles.landscapeBody}>
+              <View style={styles.landscapeLeft}>{flowCard}</View>
+              <View style={styles.landscapeRight}>{stats}</View>
             </View>
-          </LiquidGlassView>
-
-          {/* Stats Grid */}
-          <View style={styles.grid}>
-            <StatCard
-              label="Regen Limit"
-              value={`${vehicle.regenPowerLimitKw.toFixed(1)} kW`}
-            />
-            <StatCard
-              label="Discharge Limit"
-              value={`${vehicle.dischargePowerLimitKw.toFixed(1)} kW`}
-            />
-            <StatCard
-              label="Total Discharge"
-              value={`${vehicle.totalDischargeKwh.toFixed(1)} kWh`}
-            />
-            <StatCard
-              label="Total Charge"
-              value={`${vehicle.totalChargeKwh.toFixed(1)} kWh`}
-              accent
-            />
-            <StatCard
-              label="Battery Voltage"
-              value={`${vehicle.batteryVoltage.toFixed(1)} V`}
-            />
-            <StatCard
-              label="Battery Current"
-              value={`${vehicle.batteryCurrent.toFixed(1)} A`}
-            />
-          </View>
-        </ScreenScrollView>
-      </SafeAreaView>
-    </View>
+          ) : (
+            <>
+              {flowCard}
+              {stats}
+            </>
+          )}
+      </ScreenScrollView>
+    </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: palette.background,
-  },
-  safe: {
-    flex: 1,
-  },
   scroll: {
-    padding: spacing.screenPadding,
     gap: spacing.lg,
   },
   title: {
@@ -164,15 +191,39 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
     marginHorizontal: spacing.sm,
   },
+  scrollLandscape: {
+    gap: spacing.md,
+  },
+  landscapeBody: {
+    flexDirection: 'row',
+    gap: spacing.lg,
+    alignItems: 'flex-start',
+  },
+  landscapeLeft: {
+    flex: 1.1,
+    minWidth: 0,
+  },
+  landscapeRight: {
+    flex: 1.4,
+    minWidth: 0,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.md,
   },
+  gridLandscape: {
+    gap: spacing.sm,
+  },
   statCard: {
     width: '47%',
     padding: spacing.md,
     borderRadius: 18,
+  },
+  statCardCompact: {
+    width: '48%',
+    padding: spacing.sm + 2,
+    borderRadius: 16,
   },
   label: {
     ...typography.label,

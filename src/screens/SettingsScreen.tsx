@@ -11,7 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { SignalPickerModal } from '../components/can/SignalPickerModal';
 import { ExportFormatSheet } from '../components/logging/ExportFormatSheet';
 import { LogSessionCard } from '../components/logging/LogSessionCard';
@@ -19,7 +19,7 @@ import { LoggingStatusCard } from '../components/logging/LoggingStatusCard';
 import { SessionDetailSheet } from '../components/logging/SessionDetailSheet';
 import { GlowButton } from '../components/ui/GlowButton';
 import { useToast } from '../components/ui/Toast';
-import { GridBackground } from '../components/ui/GridBackground';
+import { ScreenFrame } from '../components/ui/ScreenFrame';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
 import {
   getCardLabel,
@@ -181,10 +181,8 @@ export function SettingsScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <GridBackground />
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScreenScrollView contentContainerStyle={styles.scroll}>
+    <ScreenFrame>
+      <ScreenScrollView contentContainerStyle={styles.scroll}>
           <Text style={styles.title}>SETTINGS</Text>
 
           {/* Connection */}
@@ -429,21 +427,12 @@ export function SettingsScreen() {
           onClose={() => setExportVisible(false)}
           onExport={handleExport}
         />
-      </SafeAreaView>
-    </View>
+    </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: palette.background,
-  },
-  safe: {
-    flex: 1,
-  },
   scroll: {
-    padding: spacing.screenPadding,
     gap: spacing.md,
   },
   title: {

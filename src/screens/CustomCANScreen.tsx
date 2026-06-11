@@ -12,13 +12,12 @@ import {
   View,
 } from 'react-native';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
-import {SafeAreaView} from 'react-native-safe-area-context';
 import {CustomMessageCard} from '../components/can/CustomMessageCard';
 import {ImportExportBar} from '../components/can/ImportExportBar';
 import {SignalListItem} from '../components/can/SignalListItem';
 import {ConnectionDot} from '../components/ui/ConnectionDot';
 import {GlowButton} from '../components/ui/GlowButton';
-import {GridBackground} from '../components/ui/GridBackground';
+import {ScreenFrame} from '../components/ui/ScreenFrame';
 import {useToast} from '../components/ui/Toast';
 import {
   exportCustomMessagesAsJSON,
@@ -140,9 +139,8 @@ export function CustomCANScreen() {
   };
 
   return (
-    <View style={styles.root}>
-      <GridBackground />
-      <SafeAreaView style={styles.safe} edges={['top']}>
+    <>
+      <ScreenFrame>
         <ScreenScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.header}>
             <Text style={styles.title}>CAN MESSAGES</Text>
@@ -200,7 +198,7 @@ export function CustomCANScreen() {
             <Text style={styles.reset}>Reset All Custom</Text>
           </Pressable>
         </ScreenScrollView>
-      </SafeAreaView>
+      </ScreenFrame>
 
       <Modal visible={selectedMessage !== null} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
@@ -232,20 +230,12 @@ export function CustomCANScreen() {
           </LiquidGlassView>
         </View>
       </Modal>
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: palette.background,
-  },
-  safe: {
-    flex: 1,
-  },
   scroll: {
-    padding: spacing.screenPadding,
     gap: spacing.md,
   },
   header: {

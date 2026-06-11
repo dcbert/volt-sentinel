@@ -9,9 +9,9 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import {SafeAreaView} from 'react-native-safe-area-context';
 import {SignalBrowserRow} from '../components/can/SignalBrowserRow';
-import {GridBackground} from '../components/ui/GridBackground';
+import {ScreenFrame} from '../components/ui/ScreenFrame';
+import {useScreenPadding} from '../hooks/useScreenPadding';
 import {getAllAvailableSignalOptions} from '../can/registry';
 import {useDebouncedValue} from '../hooks/useDebouncedValue';
 import {useSettingsStore} from '../store/useSettingsStore';
@@ -143,11 +143,11 @@ export function SignalBrowserScreen() {
     [handleToggle, liveCustomSignals, monitoredSet],
   );
 
+  const {scrollBottomInset} = useScreenPadding();
+
   return (
-    <View style={styles.root}>
-      <GridBackground />
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <View style={styles.container}>
+    <ScreenFrame bottomInset={scrollBottomInset}>
+      <View style={styles.container}>
           <View style={styles.header}>
             <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
               <Text style={[styles.back, {color: accent.primary}]}>Back</Text>
@@ -244,23 +244,14 @@ export function SignalBrowserScreen() {
               <Text style={styles.clearAll}>Clear all pinned signals</Text>
             </Pressable>
           ) : null}
-        </View>
-      </SafeAreaView>
-    </View>
+      </View>
+    </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: palette.background,
-  },
-  safe: {
-    flex: 1,
-  },
   container: {
     flex: 1,
-    padding: spacing.screenPadding,
     gap: spacing.sm,
   },
   header: {

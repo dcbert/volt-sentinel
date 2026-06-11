@@ -15,6 +15,8 @@ import { customCANService } from './src/services/CustomCANService';
 import { wireLoggingBridge } from './src/services/loggingBridge';
 import { useLoggingStore } from './src/store/useLoggingStore';
 import { useSettingsStore } from './src/store/useSettingsStore';
+import { useConnectionFeedback } from './src/hooks/useConnectionFeedback';
+import { useKeepAwake } from './src/hooks/useKeepAwake';
 import { palette } from './src/theme/colors';
 import { useTheme } from './src/theme/useTheme';
 
@@ -22,6 +24,9 @@ function AppShellContent() {
   const hydrated = useSettingsStore(state => state.hydrated);
   const {accent} = useTheme();
   const {showToast} = useToast();
+
+  useKeepAwake();
+  useConnectionFeedback();
 
   useEffect(() => {
     if (hydrated) {

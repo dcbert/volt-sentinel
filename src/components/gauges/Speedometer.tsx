@@ -15,24 +15,32 @@ import { useTheme } from '../../theme/useTheme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-const SIZE = 200;
-const STROKE = 12;
-const RADIUS = (SIZE - STROKE) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const DEFAULT_SIZE = 200;
 const MAX_SPEED = 320;
 
 interface SpeedometerProps {
   speedKph: number;
   speedMph: number;
+  size?: number;
+  glassPadding?: number;
 }
 
-export function Speedometer({ speedKph, speedMph }: SpeedometerProps) {
+export function Speedometer({
+  speedKph,
+  speedMph,
+  size = DEFAULT_SIZE,
+  glassPadding,
+}: SpeedometerProps) {
   const { accent } = useTheme();
   const units = useSettingsStore(state => state.units);
+  const scale = size / DEFAULT_SIZE;
+  const stroke = Math.max(6, Math.round(12 * scale));
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const padding = glassPadding ?? Math.round(30 * scale);
 
   const progress = useSharedValue(0);
   const displaySpeed = units === 'metric' ? speedKph : speedMph;
-  const secondarySpeed = units === 'metric' ? speedMph : speedKph;
   const primaryUnit = units === 'metric' ? 'km/h' : 'mph';
 
   // Arc animation (buttery)
@@ -45,13 +53,23 @@ export function Speedometer({ speedKph, speedMph }: SpeedometerProps) {
   }, [displaySpeed, progress]);
 
   const animatedProps = useAnimatedProps(() => ({
-    strokeDashoffset: CIRCUMFERENCE * (1 - progress.value),
+    strokeDashoffset: circumference * (1 - progress.value),
   }));
 
   return (
-    <LiquidGlassView style={styles.glass} mode="regular" tintColor="#0A0E17">
-      <View style={styles.container}>
-        <Svg width={SIZE} height={SIZE}>
+    <LiquidGlassView
+      style={[
+        styles.glass,
+        {
+          width: size + padding * 2,
+          height: size + padding * 2,
+          padding,
+        },
+      ]}
+      mode="regular"
+      tintColor="#0A0E17">
+      <View style={[styles.container, {width: size, height: size}]}>
+        <Svg width={size} height={size}>
           <Defs>
             <LinearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0%" stopColor={accent.primary} />
@@ -61,24 +79,24 @@ export function Speedometer({ speedKph, speedMph }: SpeedometerProps) {
 
           {/* Background Track */}
           <Circle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={RADIUS}
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
             stroke="rgba(255,255,255,0.08)"
-            strokeWidth={STROKE}
+            strokeWidth={stroke}
             fill="none"
-            strokeDasharray={CIRCUMFERENCE}
+            strokeDasharray={circumference}
           />
 
           {/* Progress Arc */}
           <AnimatedCircle
-            cx={SIZE / 2}
-            cy={SIZE / 2}
-            r={RADIUS}
+            cx={size / 2}
+            cy={size / 2}
+            r={radius}
             stroke="url(#grad)"
-            strokeWidth={STROKE}
+            strokeWidth={stroke}
             fill="none"
-            strokeDasharray={CIRCUMFERENCE}
+            strokeDasharray={circumference}
             animatedProps={animatedProps}
             strokeLinecap="round"
           />
@@ -86,8 +104,16 @@ export function Speedometer({ speedKph, speedMph }: SpeedometerProps) {
 
         {/* Center Content */}
         <View style={styles.center}>
-          <Text style={styles.speed}>{Math.round(displaySpeed)}</Text>
-          <Text style={[styles.unit, { color: accent.primary }]}>{primaryUnit}</Text>
+          <Text style={[styles.speed, {fontSize: Math.round(68 * scale)}]}>
+            {Math.round(displaySpeed)}
+          </Text>
+          <Text
+            style={[
+              styles.unit,
+              {color: accent.primary, fontSize: Math.round(16 * scale)},
+            ]}>
+            {primaryUnit}
+          </Text>
         </View>
       </View>
     </LiquidGlassView>
@@ -96,17 +122,12 @@ export function Speedometer({ speedKph, speedMph }: SpeedometerProps) {
 
 const styles = StyleSheet.create({
   glass: {
-    width: SIZE + 60,
-    height: SIZE + 60,
     borderRadius: 999,
     alignSelf: 'center',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 30,
   },
   container: {
-    width: SIZE,
-    height: SIZE,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -117,13 +138,11 @@ const styles = StyleSheet.create({
   speed: {
     ...typography.hero,
     color: palette.textPrimary,
-    fontSize: 68,
     fontWeight: '700',
     includeFontPadding: false,
   },
   unit: {
     ...typography.label,
-    fontSize: 16,
     marginTop: -4,
   },
   secondary: {

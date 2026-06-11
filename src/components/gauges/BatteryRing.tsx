@@ -8,11 +8,16 @@ import { useTheme } from '../../theme/useTheme';
 interface BatteryRingProps {
   soc: number;
   size?: number;
+  strokeWidth?: number;
 }
 
-export function BatteryRing({soc, size = 72}: BatteryRingProps) {
+export function BatteryRing({
+  soc,
+  size = 72,
+  strokeWidth = 6,
+}: BatteryRingProps) {
   const {accent} = useTheme();
-  const stroke = 6;
+  const stroke = strokeWidth;
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.min(Math.max(soc, 0), 100);

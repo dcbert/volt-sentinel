@@ -12,6 +12,8 @@
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		789817C92FD9F05F000A6897 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 789817C82FD9F05F000A6897 /* AppIcon.icon */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		A1B2C3D41E5F60718293A4B5 /* connected.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41E5F60718293A4B6 /* connected.wav */; };
+		A1B2C3D41E5F60718293A4B7 /* disconnected.wav in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41E5F60718293A4B8 /* disconnected.wav */; };
 		FDFED0B2B8F64BEFAB038BE6 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -26,6 +28,8 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = voltsentinel/AppDelegate.swift; sourceTree = "<group>"; };
 		789817C82FD9F05F000A6897 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = voltsentinel/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		A1B2C3D41E5F60718293A4B6 /* connected.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = connected.wav; path = voltsentinel/connected.wav; sourceTree = "<group>"; };
+		A1B2C3D41E5F60718293A4B8 /* disconnected.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; name = disconnected.wav; path = voltsentinel/disconnected.wav; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -50,6 +54,8 @@
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				789817C82FD9F05F000A6897 /* AppIcon.icon */,
+				A1B2C3D41E5F60718293A4B6 /* connected.wav */,
+				A1B2C3D41E5F60718293A4B8 /* disconnected.wav */,
 			);
 			name = voltsentinel;
 			sourceTree = "<group>";
@@ -165,6 +171,8 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				FDFED0B2B8F64BEFAB038BE6 /* PrivacyInfo.xcprivacy in Resources */,
+				A1B2C3D41E5F60718293A4B5 /* connected.wav in Resources */,
+				A1B2C3D41E5F60718293A4B7 /* disconnected.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -195,13 +203,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-voltsentinel/Pods-voltsentinel-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-voltsentinel/Pods-voltsentinel-frameworks-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -238,13 +242,9 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-voltsentinel/Pods-voltsentinel-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
-			inputPaths = (
-			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-voltsentinel/Pods-voltsentinel-resources-${CONFIGURATION}-output-files.xcfilelist",
-			);
-			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;

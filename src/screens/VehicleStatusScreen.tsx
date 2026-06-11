@@ -3,10 +3,10 @@ import { useNavigation } from '@react-navigation/native';
 import { formatDistanceToNow } from 'date-fns';
 import React, { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { MonitoredSignalRow } from '../components/can/MonitoredSignalRow';
-import { GridBackground } from '../components/ui/GridBackground';
+import { ScreenFrame } from '../components/ui/ScreenFrame';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
+import { useOrientation } from '../hooks/useOrientation';
 import { openSignalBrowser } from '../navigation/navigationHelpers';
 import {
   findCustomSignalByKey,
@@ -31,6 +31,7 @@ function Row({ label, value }: { label: string; value: string }) {
 export function VehicleStatusScreen() {
   const navigation = useNavigation();
   const { accent } = useTheme();
+  const { isLandscape } = useOrientation();
   const vehicle = useVehicleStore(
     useShallow(state => ({
       lastUpdate: state.lastUpdate,
@@ -87,38 +88,54 @@ export function VehicleStatusScreen() {
   );
 
   return (
-    <View style={styles.root}>
-      <GridBackground />
-      <SafeAreaView style={styles.safe} edges={['top']}>
-        <ScreenScrollView contentContainerStyle={styles.scroll}>
+    <ScreenFrame>
+      <ScreenScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          isLandscape && styles.scrollLandscape,
+        ]}>
           <Text style={styles.title}>VEHICLE STATUS</Text>
           <Text style={styles.subtitle}>Updated {lastUpdate}</Text>
 
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
-            <Row label="Drive State" value={vehicle.driveState} />
-            <Row label="Gear" value={vehicle.gear} />
-            <Row label="Pedal Position" value={`${vehicle.pedalPosition.toFixed(0)}%`} />
-            <Row label="Brake Pedal" value={vehicle.brakePedal ? 'Pressed' : 'Released'} />
-          </LiquidGlassView>
+          <View style={[styles.cardGrid, isLandscape && styles.cardGridLandscape]}>
+            <LiquidGlassView
+              style={[styles.card, isLandscape && styles.cardLandscape]}
+              mode="regular"
+              tintColor="#0A0E17">
+              <Row label="Drive State" value={vehicle.driveState} />
+              <Row label="Gear" value={vehicle.gear} />
+              <Row label="Pedal Position" value={`${vehicle.pedalPosition.toFixed(0)}%`} />
+              <Row label="Brake Pedal" value={vehicle.brakePedal ? 'Pressed' : 'Released'} />
+            </LiquidGlassView>
 
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
-            <Row label="Coolant (Powertrain)" value={`${vehicle.coolantTempPowertrainC.toFixed(1)}°C`} />
-            <Row label="Ambient Temperature" value={`${vehicle.ambientTempC.toFixed(1)}°C`} />
-            <Row label="Battery Temperature" value={`${vehicle.batteryTempC.toFixed(1)}°C`} />
-          </LiquidGlassView>
+            <LiquidGlassView
+              style={[styles.card, isLandscape && styles.cardLandscape]}
+              mode="regular"
+              tintColor="#0A0E17">
+              <Row label="Coolant (Powertrain)" value={`${vehicle.coolantTempPowertrainC.toFixed(1)}°C`} />
+              <Row label="Ambient Temperature" value={`${vehicle.ambientTempC.toFixed(1)}°C`} />
+              <Row label="Battery Temperature" value={`${vehicle.batteryTempC.toFixed(1)}°C`} />
+            </LiquidGlassView>
 
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
-            <Row label="Rear Torque Request" value={`${vehicle.rearTorqueRequest.toFixed(0)} Nm`} />
-            <Row label="Rear Torque Actual" value={`${vehicle.rearTorqueActual.toFixed(0)} Nm`} />
-            <Row label="Front Torque Actual" value={`${vehicle.frontTorqueActual.toFixed(0)} Nm`} />
-          </LiquidGlassView>
+            <LiquidGlassView
+              style={[styles.card, isLandscape && styles.cardLandscape]}
+              mode="regular"
+              tintColor="#0A0E17">
+              <Row label="Rear Torque Request" value={`${vehicle.rearTorqueRequest.toFixed(0)} Nm`} />
+              <Row label="Rear Torque Actual" value={`${vehicle.rearTorqueActual.toFixed(0)} Nm`} />
+              <Row label="Front Torque Actual" value={`${vehicle.frontTorqueActual.toFixed(0)} Nm`} />
+            </LiquidGlassView>
 
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
-            <Row label="SOC Min" value={`${vehicle.socMin.toFixed(1)}%`} />
-            <Row label="SOC Average" value={`${vehicle.socAvg.toFixed(1)}%`} />
-            <Row label="SOC Max" value={`${vehicle.socMax.toFixed(1)}%`} />
-            <Row label="Odometer" value={`${vehicle.odometerKm.toFixed(1)} km`} />
-          </LiquidGlassView>
+            <LiquidGlassView
+              style={[styles.card, isLandscape && styles.cardLandscape]}
+              mode="regular"
+              tintColor="#0A0E17">
+              <Row label="SOC Min" value={`${vehicle.socMin.toFixed(1)}%`} />
+              <Row label="SOC Average" value={`${vehicle.socAvg.toFixed(1)}%`} />
+              <Row label="SOC Max" value={`${vehicle.socMax.toFixed(1)}%`} />
+              <Row label="Odometer" value={`${vehicle.odometerKm.toFixed(1)} km`} />
+            </LiquidGlassView>
+          </View>
 
           <View style={styles.customHeader}>
             <View style={styles.customHeaderText}>
@@ -170,23 +187,25 @@ export function VehicleStatusScreen() {
               ))
             )}
           </LiquidGlassView>
-        </ScreenScrollView>
-      </SafeAreaView>
-    </View>
+      </ScreenScrollView>
+    </ScreenFrame>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: palette.background,
-  },
-  safe: {
-    flex: 1,
-  },
   scroll: {
-    padding: spacing.screenPadding,
     gap: spacing.md,
+  },
+  scrollLandscape: {
+    gap: spacing.sm,
+  },
+  cardGrid: {
+    gap: spacing.md,
+  },
+  cardGridLandscape: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
   },
   title: {
     ...typography.subtitle,
@@ -228,6 +247,12 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: 20,
     gap: 2,
+    flexGrow: 1,
+    minWidth: '100%',
+  },
+  cardLandscape: {
+    minWidth: '48%',
+    maxWidth: '49%',
   },
   row: {
     flexDirection: 'row',

@@ -19,6 +19,8 @@ import { useShallow } from 'zustand/react/shallow';
 
 interface DashboardCardProps {
   config: DashboardCardConfig;
+  compact?: boolean;
+  width?: number;
 }
 
 function buildCardSelector(config: DashboardCardConfig) {
@@ -64,6 +66,8 @@ function buildCardSelector(config: DashboardCardConfig) {
 
 export const DashboardCard = React.memo(function DashboardCard({
   config,
+  compact = false,
+  width,
 }: DashboardCardProps) {
   const selector = useMemo(
     () => buildCardSelector(config),
@@ -72,12 +76,16 @@ export const DashboardCard = React.memo(function DashboardCard({
   const data = useVehicleStore(useShallow(selector));
   const units = useSettingsStore(state => state.units);
 
-  const content = getCardContent(config, data, units);
+  const content = getCardContent(config, data, units, compact);
   if (!content) return null;
 
   return (
     <LiquidGlassView
-      style={styles.card}
+      style={[
+        styles.card,
+        compact && styles.cardCompact,
+        width != null && {width, minWidth: width, flexGrow: 0},
+      ]}
       mode="regular"
       tintColor="#0A0E17"
     >
@@ -90,7 +98,12 @@ function getCardContent(
   config: DashboardCardConfig,
   data: Record<string, unknown>,
   units: 'metric' | 'imperial',
+  compact = false,
 ) {
+  const valueStyle = compact ? styles.bigValueCompact : styles.bigValue;
+  const labelStyle = compact ? styles.labelCompact : styles.label;
+  const gearStyle = compact ? styles.gearCompact : styles.gear;
+  const metaStyle = compact ? styles.metaCompact : styles.meta;
   if (config.type === 'custom-metric' && config.signalKey) {
     const customSignal = data.customSignal as
       | {value?: number | string; unit?: string; precision?: number}
@@ -119,24 +132,30 @@ function getCardContent(
       return (
         <View style={styles.socContainer}>
           <View style={styles.socText}>
-            <Text style={styles.label}>STATE OF CHARGE</Text>
-            <Text style={styles.bigValue}>
+            <Text style={labelStyle}>STATE OF CHARGE</Text>
+            <Text style={valueStyle}>
               {(data.socUi as number).toFixed(1)}%
             </Text>
-            <Text style={styles.meta}>
-              {(data.socMin as number).toFixed(0)}–
-              {(data.socMax as number).toFixed(0)}% band
-            </Text>
+            {!compact ? (
+              <Text style={metaStyle}>
+                {(data.socMin as number).toFixed(0)}–
+                {(data.socMax as number).toFixed(0)}% band
+              </Text>
+            ) : null}
           </View>
-          <BatteryRing soc={data.socUi as number} size={58} strokeWidth={6} />
+          <BatteryRing
+            soc={data.socUi as number}
+            size={compact ? 42 : 58}
+            strokeWidth={compact ? 5 : 6}
+          />
         </View>
       );
 
     case 'range':
       return (
         <View>
-          <Text style={styles.label}>ESTIMATED RANGE</Text>
-          <Text style={styles.bigValue}>
+          <Text style={labelStyle}>ESTIMATED RANGE</Text>
+          <Text style={valueStyle}>
             {units === 'metric'
               ? `${(data.estimatedRangeKm as number).toFixed(0)} km`
               : `${(data.estimatedRangeMi as number).toFixed(0)} mi`}
@@ -147,8 +166,8 @@ function getCardContent(
     case 'rearTorque':
       return (
         <View>
-          <Text style={styles.label}>REAR TORQUE</Text>
-          <Text style={styles.bigValue}>
+          <Text style={labelStyle}>REAR TORQUE</Text>
+          <Text style={valueStyle}>
             {(data.rearTorqueActual as number).toFixed(0)} Nm
           </Text>
         </View>
@@ -157,8 +176,8 @@ function getCardContent(
     case 'frontTorque':
       return (
         <View>
-          <Text style={styles.label}>FRONT TORQUE</Text>
-          <Text style={styles.bigValue}>
+          <Text style={labelStyle}>FRONT TORQUE</Text>
+          <Text style={valueStyle}>
             {(data.frontTorqueActual as number).toFixed(0)} Nm
           </Text>
         </View>
@@ -167,8 +186,8 @@ function getCardContent(
     case 'batteryTemp':
       return (
         <View>
-          <Text style={styles.label}>BATTERY TEMP</Text>
-          <Text style={styles.bigValue}>
+          <Text style={labelStyle}>BATTERY TEMP</Text>
+          <Text style={valueStyle}>
             {(data.batteryTempC as number).toFixed(1)}°C
           </Text>
         </View>
@@ -177,8 +196,8 @@ function getCardContent(
     case 'ambientTemp':
       return (
         <View>
-          <Text style={styles.label}>AMBIENT TEMP</Text>
-          <Text style={styles.bigValue}>
+          <Text style={labelStyle}>AMBIENT TEMP</Text>
+          <Text style={valueStyle}>
             {(data.ambientTempC as number).toFixed(1)}°C
           </Text>
         </View>
@@ -187,17 +206,19 @@ function getCardContent(
     case 'gear':
       return (
         <View>
-          <Text style={styles.label}>GEAR</Text>
-          <Text style={styles.gear}>{data.gear as string}</Text>
-          <Text style={styles.meta}>{data.driveState as string}</Text>
+          <Text style={labelStyle}>GEAR</Text>
+          <Text style={gearStyle}>{data.gear as string}</Text>
+          {!compact ? (
+            <Text style={metaStyle}>{data.driveState as string}</Text>
+          ) : null}
         </View>
       );
 
     case 'odometer':
       return (
         <View>
-          <Text style={styles.label}>ODOMETER</Text>
-          <Text style={styles.bigValue}>
+          <Text style={labelStyle}>ODOMETER</Text>
+          <Text style={valueStyle}>
             {units === 'metric'
               ? `${(data.odometerKm as number).toFixed(1)} km`
               : `${((data.odometerKm as number) * 0.621371).toFixed(1)} mi`}
@@ -217,6 +238,38 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     paddingVertical: spacing.md + 4,
     borderRadius: 22,
+  },
+  cardCompact: {
+    padding: spacing.sm + 2,
+    paddingVertical: spacing.sm,
+    borderRadius: 16,
+  },
+  labelCompact: {
+    ...typography.label,
+    color: palette.textMuted,
+    fontSize: 9,
+    letterSpacing: 0.4,
+    marginBottom: 1,
+  },
+  bigValueCompact: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: palette.textPrimary,
+    includeFontPadding: false,
+    marginTop: 0,
+  },
+  gearCompact: {
+    fontSize: 28,
+    fontWeight: '300',
+    color: palette.textPrimary,
+    letterSpacing: 4,
+    marginTop: -2,
+  },
+  metaCompact: {
+    ...typography.caption,
+    color: palette.textSecondary,
+    marginTop: 2,
+    fontSize: 10,
   },
   socContainer: {
     flexDirection: 'row',
