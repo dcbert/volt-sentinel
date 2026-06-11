@@ -8,6 +8,7 @@ import { Speedometer } from '../components/gauges/Speedometer';
 import { ConnectionDot } from '../components/ui/ConnectionDot';
 import { GridBackground } from '../components/ui/GridBackground';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
+import { formatVehicleDisplayLabel } from '../can/vehicleProfile';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { palette } from '../theme/colors';
@@ -15,18 +16,30 @@ import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 
 export function DashboardScreen() {
-  const {connectionStatus, speedKph, speedMph, rearPowerKw, frontPowerKw, regenPowerLimitKw, dischargePowerLimitKw} =
-    useVehicleStore(
-      useShallow(state => ({
-        connectionStatus: state.connectionStatus,
-        speedKph: state.speedKph,
-        speedMph: state.speedMph,
-        rearPowerKw: state.rearPowerKw,
-        frontPowerKw: state.frontPowerKw,
+  const {
+    connectionStatus,
+    speedKph,
+    speedMph,
+    rearPowerKw,
+    frontPowerKw,
+    regenPowerLimitKw,
+    dischargePowerLimitKw,
+    vehicleModel,
+    vehiclePlatform,
+  } = useVehicleStore(
+    useShallow(state => ({
+      connectionStatus: state.connectionStatus,
+      speedKph: state.speedKph,
+      speedMph: state.speedMph,
+      rearPowerKw: state.rearPowerKw,
+      frontPowerKw: state.frontPowerKw,
       regenPowerLimitKw: state.regenPowerLimitKw,
       dischargePowerLimitKw: state.dischargePowerLimitKw,
-      })),
-    );
+      vehicleModel: state.vehicleModel,
+      vehiclePlatform: state.vehiclePlatform,
+    })),
+  );
+  const vehicleLabel = formatVehicleDisplayLabel(vehicleModel, vehiclePlatform);
   const dashboardCards = useSettingsStore(state => state.dashboardCards);
   const totalPower = rearPowerKw + frontPowerKw;
 
@@ -46,7 +59,12 @@ export function DashboardScreen() {
           contentContainerStyle={styles.scroll}
           showsVerticalScrollIndicator={false}>
           <View style={styles.header}>
-            <Text style={styles.title}>VoltSentinel</Text>
+            <Text style={styles.title} numberOfLines={1}>
+              VoltSentinel
+              {vehicleLabel ? (
+                <Text style={styles.vehicleLabel}> · {vehicleLabel}</Text>
+              ) : null}
+            </Text>
             <ConnectionDot status={connectionStatus} />
           </View>
 
@@ -89,6 +107,12 @@ const styles = StyleSheet.create({
     ...typography.subtitle,
     color: palette.textPrimary,
     fontSize: 12,
+    flexShrink: 1,
+  },
+  vehicleLabel: {
+    color: palette.textMuted,
+    letterSpacing: 1.2,
+    textTransform: 'none',
   },
   powerSection: {
     marginTop: 0,

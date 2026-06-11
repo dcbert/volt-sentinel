@@ -1,5 +1,8 @@
 import type {SignalOption} from '../../src/can/registry';
-import {filterSignalOptions} from '../../src/utils/signalSearch';
+import {
+  filterSignalOptions,
+  getActiveCustomSignalKeys,
+} from '../../src/utils/signalSearch';
 
 const options: SignalOption[] = [
   {
@@ -55,6 +58,72 @@ describe('filterSignalOptions', () => {
       monitored,
     );
     expect(unpinned).toHaveLength(2);
+  });
+
+  it('filters custom signals by live activity', () => {
+    const activeKeys = new Set(['BatteryTemp_temp']);
+
+    const live = filterSignalOptions(
+      options,
+      '',
+      'custom',
+      'all',
+      new Set(),
+      'active',
+      activeKeys,
+    );
+    expect(live).toHaveLength(1);
+    expect(live[0].key).toBe('BatteryTemp_temp');
+
+    const notSeen = filterSignalOptions(
+      options,
+      '',
+      'custom',
+      'all',
+      new Set(),
+      'inactive',
+      activeKeys,
+    );
+    expect(notSeen).toHaveLength(1);
+    expect(notSeen[0].key).toBe('DriveState_gear');
+  });
+
+  it('does not apply activity filter to core signals', () => {
+    const result = filterSignalOptions(
+      options,
+      '',
+      'all',
+      'all',
+      new Set(),
+      'active',
+      new Set(['BatteryTemp_temp']),
+    );
+    expect(result.map(option => option.key)).toEqual([
+      'speedKph',
+      'BatteryTemp_temp',
+    ]);
+  });
+
+  it('collects active custom signal keys from live values', () => {
+    const keys = getActiveCustomSignalKeys({
+      BatteryTemp_temp: {
+        value: 24.5,
+        lastUpdate: Date.now(),
+        messageId: 0x123,
+        messageName: 'BatteryTemp',
+      },
+      DriveState_gear: {
+        value: 'D',
+        messageId: 0x456,
+        messageName: 'DriveState',
+      } as {
+        value: string;
+        messageId: number;
+        messageName: string;
+      },
+    });
+
+    expect(keys).toEqual(new Set(['BatteryTemp_temp']));
   });
 
   it('filters by search query across key, label, and message', () => {

@@ -3,6 +3,8 @@ import type {
   ConnectionStatus,
   DriveState,
   Gear,
+  TeslaDrivetrain,
+  TeslaPlatform,
   VehicleSignalUpdate,
 } from '../types/can';
 import type {CustomSignalValue} from '../can/types';
@@ -41,6 +43,10 @@ export interface VehicleState {
   dischargePowerLimitKw: number;
   totalDischargeKwh: number;
   totalChargeKwh: number;
+  vehicleModel: string;
+  vehiclePlatform: TeslaPlatform;
+  vehicleDrivetrain: TeslaDrivetrain;
+  vehicleVin: string | null;
   customSignals: Record<string, CustomSignalValue>;
   setConnectionStatus: (status: ConnectionStatus) => void;
   updateSignals: (update: Partial<VehicleSignalUpdate>) => void;
@@ -93,6 +99,10 @@ const initialVehicle: Omit<
   dischargePowerLimitKw: 0,
   totalDischargeKwh: 0,
   totalChargeKwh: 0,
+  vehicleModel: 'Unknown',
+  vehiclePlatform: 'unknown',
+  vehicleDrivetrain: 'unknown',
+  vehicleVin: null,
   customSignals: {},
 };
 

@@ -37,6 +37,10 @@ export interface LogSessionMetadata {
     odometerStart?: number;
     gear?: string;
     driveState?: string;
+    model?: string;
+    platform?: string;
+    drivetrain?: string;
+    vin?: string;
   };
   stats: SessionStats;
   incomplete?: boolean;

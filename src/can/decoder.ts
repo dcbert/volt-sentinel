@@ -3,11 +3,14 @@ import type {CustomMessageDef, CustomSignalValue} from './types';
 import {extractSignals} from './bitExtractor';
 import {decodeCustomMessage} from './genericDecoder';
 import {
-  getEnabledCustomMessages,
+  CAN_MESSAGE_REGISTRY,
+  getEnabledDynamicMessageById,
   getMessageById,
-  getDynamicMessageById,
 } from './registry';
 import {makeSignalKey} from './types';
+import {resetVehicleProfileDetector, vehicleProfileDetector} from './vehicleProfile';
+
+export {resetVehicleProfileDetector};
 
 export interface DecodeBatchResult {
   core: Partial<VehicleSignalUpdate>;
@@ -15,14 +18,17 @@ export interface DecodeBatchResult {
 }
 
 export class CanDecoder {
-  private customDefs: CustomMessageDef[] = [];
-
-  setCustomMessageDefs(defs: CustomMessageDef[]) {
-    this.customDefs = defs.filter(def => def.enabled);
+  /**
+   * Registry is the source of truth for dynamic defs.
+   * Kept for backward compatibility with existing callers.
+   */
+  setCustomMessageDefs(_defs: CustomMessageDef[]) {
+    // no-op
   }
 
+  /** @see setCustomMessageDefs */
   refreshCustomDefs() {
-    this.customDefs = getEnabledCustomMessages();
+    // no-op
   }
 
   decodeFrame(frame: CanFrame): Partial<VehicleSignalUpdate> | null {
@@ -38,10 +44,8 @@ export class CanDecoder {
   decodeCustomFrame(
     frame: CanFrame,
   ): Record<string, Partial<CustomSignalValue>> | null {
-    const definition =
-      this.customDefs.find(def => def.id === frame.id) ??
-      getDynamicMessageById(frame.id);
-    if (!definition || !definition.enabled) {
+    const definition = getEnabledDynamicMessageById(frame.id);
+    if (!definition) {
       return null;
     }
 
@@ -69,15 +73,34 @@ export class CanDecoder {
     const customSignals: Record<string, Partial<CustomSignalValue>> = {};
 
     for (const frame of frames) {
-      const coreUpdate = this.decodeFrame(frame);
-      if (coreUpdate) {
-        Object.assign(core, coreUpdate);
+      vehicleProfileDetector.observeFrame(frame);
+
+      if (CAN_MESSAGE_REGISTRY.has(frame.id)) {
+        const coreUpdate = this.decodeFrame(frame);
+        if (coreUpdate) {
+          Object.assign(core, coreUpdate);
+        }
+        continue;
       }
 
       const customUpdate = this.decodeCustomFrame(frame);
       if (customUpdate) {
         Object.assign(customSignals, customUpdate);
       }
+    }
+
+    const profile = vehicleProfileDetector.getProfile();
+    if (profile.model !== 'Unknown') {
+      core.vehicleModel = profile.model;
+    }
+    if (profile.platform !== 'unknown') {
+      core.vehiclePlatform = profile.platform;
+    }
+    if (profile.drivetrain !== 'unknown') {
+      core.vehicleDrivetrain = profile.drivetrain;
+    }
+    if (profile.vin) {
+      core.vehicleVin = profile.vin;
     }
 
     return {core, customSignals};

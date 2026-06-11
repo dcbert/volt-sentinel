@@ -26,6 +26,15 @@ export interface MessageDefinition {
   apply: (values: SignalValues) => Partial<VehicleSignalUpdate>;
 }
 
+export type TeslaDrivetrain = 'RWD' | 'AWD' | 'unknown';
+export type TeslaPlatform =
+  | 'model3-highland'
+  | 'model3'
+  | 'modely'
+  | 'models'
+  | 'modelx'
+  | 'unknown';
+
 export interface VehicleSignalUpdate {
   speedKph: number;
   speedMph: number;
@@ -56,6 +65,10 @@ export interface VehicleSignalUpdate {
   dischargePowerLimitKw: number;
   totalDischargeKwh: number;
   totalChargeKwh: number;
+  vehicleModel?: string;
+  vehiclePlatform?: TeslaPlatform;
+  vehicleDrivetrain?: TeslaDrivetrain;
+  vehicleVin?: string;
 }
 
 export type Gear = 'P' | 'R' | 'N' | 'D' | 'idle' | 'unknown';

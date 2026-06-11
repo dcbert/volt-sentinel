@@ -17,7 +17,9 @@ import {
 import {MSG_SOC} from './messages/soc';
 import {MSG_SPEED} from './messages/speed';
 import {MSG_TEMPS} from './messages/temps';
-import {MSG_FRONT_TORQUE, MSG_REAR_TORQUE} from './messages/torque';
+import {MSG_DIS_TORQUE, MSG_FRONT_TORQUE, MSG_REAR_TORQUE} from './messages/torque';
+import {buildCustomSignalIndex} from './signalIndex';
+import {VEHICLE_PROBE_IDS} from './vehicleProfile';
 
 /**
  * Central registry for all CAN message decoders.
@@ -30,6 +32,7 @@ export const CAN_MESSAGE_REGISTRY = new Map<number, MessageDefinition>([
   [MSG_SPEED.id, MSG_SPEED],
   [MSG_SOC.id, MSG_SOC],
   [MSG_REAR_TORQUE.id, MSG_REAR_TORQUE],
+  [MSG_DIS_TORQUE.id, MSG_DIS_TORQUE],
   [MSG_FRONT_TORQUE.id, MSG_FRONT_TORQUE],
   [MSG_REAR_POWER.id, MSG_REAR_POWER],
   [MSG_FRONT_POWER.id, MSG_FRONT_POWER],
@@ -44,92 +47,19 @@ export const CAN_MESSAGE_REGISTRY = new Map<number, MessageDefinition>([
 
 const dynamicRegistry = new Map<number, CustomMessageDef>();
 
+let cachedSignalOptions: SignalOption[] | null = null;
+let cachedSignalOptionsByKey: Map<string, SignalOption> | null = null;
+
 export const CAN_SUBSCRIBE_IDS: number[] = Array.from(
   CAN_MESSAGE_REGISTRY.keys(),
 );
 
-export function getMessageById(id: number): MessageDefinition | undefined {
-  return CAN_MESSAGE_REGISTRY.get(id);
+function invalidateSignalOptionsCache(): void {
+  cachedSignalOptions = null;
+  cachedSignalOptionsByKey = null;
 }
 
-export function getCoreMessageIds(): number[] {
-  return Array.from(CAN_MESSAGE_REGISTRY.keys());
-}
-
-export function addDynamicMessages(defs: CustomMessageDef[]): void {
-  for (const def of defs) {
-    if (CAN_MESSAGE_REGISTRY.has(def.id)) {
-      throw new Error(
-        `Duplicate message ID 0x${def.id.toString(16).toUpperCase()} already exists in core registry`,
-      );
-    }
-    if (dynamicRegistry.has(def.id)) {
-      throw new Error(
-        `Duplicate message ID 0x${def.id.toString(16).toUpperCase()} already exists in dynamic registry`,
-      );
-    }
-    dynamicRegistry.set(def.id, def);
-  }
-}
-
-export function removeDynamicMessage(id: number): void {
-  dynamicRegistry.delete(id);
-}
-
-export function clearDynamicMessages(): void {
-  dynamicRegistry.clear();
-}
-
-export function setDynamicMessageEnabled(id: number, enabled: boolean): void {
-  const existing = dynamicRegistry.get(id);
-  if (existing) {
-    dynamicRegistry.set(id, {...existing, enabled});
-  }
-}
-
-export function getDynamicMessageById(
-  id: number,
-): CustomMessageDef | undefined {
-  return dynamicRegistry.get(id);
-}
-
-export function getAllCustomMessages(): CustomMessageDef[] {
-  return Array.from(dynamicRegistry.values());
-}
-
-export function getEnabledCustomMessages(): CustomMessageDef[] {
-  return getAllCustomMessages().filter(message => message.enabled);
-}
-
-export function getAllSubscribeIds(): number[] {
-  const customIds = getEnabledCustomMessages().map(message => message.id);
-  return [...new Set([...CAN_SUBSCRIBE_IDS, ...customIds])];
-}
-
-export function getCustomSignalKeys(): string[] {
-  const keys: string[] = [];
-  for (const message of getAllCustomMessages()) {
-    for (const signal of message.signals) {
-      keys.push(makeSignalKey(message.name, signal.name));
-    }
-  }
-  return keys;
-}
-
-export function getAllAvailableSignalKeys(): string[] {
-  return [...CORE_SIGNAL_KEYS, ...getCustomSignalKeys()];
-}
-
-export interface SignalOption {
-  key: string;
-  label: string;
-  unit?: string;
-  source: 'core' | 'custom';
-  messageName?: string;
-  category?: string;
-}
-
-export function getAllAvailableSignalOptions(): SignalOption[] {
+function rebuildSignalOptionsCache(): void {
   const coreOptions: SignalOption[] = CORE_SIGNAL_KEYS.map(key => ({
     key,
     label: CORE_SIGNAL_LABELS[key],
@@ -151,7 +81,112 @@ export function getAllAvailableSignalOptions(): SignalOption[] {
     }
   }
 
-  return [...coreOptions, ...customOptions];
+  const all = [...coreOptions, ...customOptions];
+  cachedSignalOptions = all;
+  cachedSignalOptionsByKey = new Map(all.map(option => [option.key, option]));
+}
+
+export function getMessageById(id: number): MessageDefinition | undefined {
+  return CAN_MESSAGE_REGISTRY.get(id);
+}
+
+export function getCoreMessageIds(): number[] {
+  return Array.from(CAN_MESSAGE_REGISTRY.keys());
+}
+
+export function addDynamicMessages(defs: CustomMessageDef[]): void {
+  for (const def of defs) {
+    if (CAN_MESSAGE_REGISTRY.has(def.id)) {
+      throw new Error(
+        `Duplicate message ID 0x${def.id.toString(16).toUpperCase()} already exists in core registry`,
+      );
+    }
+    if (dynamicRegistry.has(def.id)) {
+      throw new Error(
+        `Duplicate message ID 0x${def.id.toString(16).toUpperCase()} already exists in dynamic registry`,
+      );
+    }
+  }
+
+  for (const def of defs) {
+    dynamicRegistry.set(def.id, def);
+  }
+  invalidateSignalOptionsCache();
+}
+
+export function removeDynamicMessage(id: number): void {
+  dynamicRegistry.delete(id);
+  invalidateSignalOptionsCache();
+}
+
+export function clearDynamicMessages(): void {
+  dynamicRegistry.clear();
+  invalidateSignalOptionsCache();
+}
+
+export function setDynamicMessageEnabled(id: number, enabled: boolean): void {
+  const existing = dynamicRegistry.get(id);
+  if (existing) {
+    dynamicRegistry.set(id, {...existing, enabled});
+    invalidateSignalOptionsCache();
+  }
+}
+
+export function getDynamicMessageById(
+  id: number,
+): CustomMessageDef | undefined {
+  return dynamicRegistry.get(id);
+}
+
+export function getEnabledDynamicMessageById(
+  id: number,
+): CustomMessageDef | undefined {
+  const definition = dynamicRegistry.get(id);
+  return definition?.enabled ? definition : undefined;
+}
+
+export function getAllCustomMessages(): CustomMessageDef[] {
+  return Array.from(dynamicRegistry.values());
+}
+
+export function getEnabledCustomMessages(): CustomMessageDef[] {
+  return getAllCustomMessages().filter(message => message.enabled);
+}
+
+export function getAllSubscribeIds(): number[] {
+  const customIds = getEnabledCustomMessages().map(message => message.id);
+  return [...new Set([...CAN_SUBSCRIBE_IDS, ...VEHICLE_PROBE_IDS, ...customIds])];
+}
+
+export function getCustomSignalKeys(): string[] {
+  return buildCustomSignalIndex(getAllCustomMessages()).keys;
+}
+
+export function getAllAvailableSignalKeys(): string[] {
+  return [...CORE_SIGNAL_KEYS, ...getCustomSignalKeys()];
+}
+
+export interface SignalOption {
+  key: string;
+  label: string;
+  unit?: string;
+  source: 'core' | 'custom';
+  messageName?: string;
+  category?: string;
+}
+
+export function getAllAvailableSignalOptions(): SignalOption[] {
+  if (!cachedSignalOptions) {
+    rebuildSignalOptionsCache();
+  }
+  return cachedSignalOptions!;
+}
+
+export function getSignalOptionByKey(key: string): SignalOption | undefined {
+  if (!cachedSignalOptionsByKey) {
+    rebuildSignalOptionsCache();
+  }
+  return cachedSignalOptionsByKey!.get(key);
 }
 
 export function replaceDynamicMessages(defs: CustomMessageDef[]): void {

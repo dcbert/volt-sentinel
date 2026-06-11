@@ -15,12 +15,15 @@ import {GridBackground} from '../components/ui/GridBackground';
 import {getAllAvailableSignalOptions} from '../can/registry';
 import {useDebouncedValue} from '../hooks/useDebouncedValue';
 import {useSettingsStore} from '../store/useSettingsStore';
+import {useVehicleStore} from '../store/useVehicleStore';
 import {palette} from '../theme/colors';
 import {spacing} from '../theme/spacing';
 import {typography} from '../theme/typography';
 import {useTheme} from '../theme/useTheme';
 import {
   filterSignalOptions,
+  getActiveCustomSignalKeys,
+  type SignalActivityFilter,
   type SignalAddedFilter,
   type SignalSourceFilter,
 } from '../utils/signalSearch';
@@ -67,11 +70,19 @@ export function SignalBrowserScreen() {
   const [query, setQuery] = useState('');
   const [sourceFilter, setSourceFilter] = useState<SignalSourceFilter>('custom');
   const [addedFilter, setAddedFilter] = useState<SignalAddedFilter>('all');
+  const [activityFilter, setActivityFilter] =
+    useState<SignalActivityFilter>('all');
   const debouncedQuery = useDebouncedValue(query, 250);
+  const liveCustomSignals = useVehicleStore(state => state.customSignals);
 
   const monitoredSet = useMemo(
     () => new Set(monitoredSignalKeys),
     [monitoredSignalKeys],
+  );
+
+  const activeCustomKeys = useMemo(
+    () => getActiveCustomSignalKeys(liveCustomSignals),
+    [liveCustomSignals],
   );
 
   const allOptions = useMemo(() => getAllAvailableSignalOptions(), [customMessages]);
@@ -84,14 +95,34 @@ export function SignalBrowserScreen() {
         sourceFilter,
         addedFilter,
         monitoredSet,
+        activityFilter,
+        activeCustomKeys,
       ),
-    [allOptions, debouncedQuery, sourceFilter, addedFilter, monitoredSet],
+    [
+      allOptions,
+      debouncedQuery,
+      sourceFilter,
+      addedFilter,
+      monitoredSet,
+      activityFilter,
+      activeCustomKeys,
+    ],
   );
 
   const totalCustomSignals = useMemo(
     () => allOptions.filter(option => option.source === 'custom').length,
     [allOptions],
   );
+
+  const emptyListMessage = useMemo(() => {
+    if (activityFilter === 'active') {
+      return 'No live custom signals yet. Connect to the vehicle and wait for matching CAN frames to appear here.';
+    }
+    if (activityFilter === 'inactive') {
+      return 'Every imported custom signal has been seen on the bus this session.';
+    }
+    return 'No signals match your search. Try a different filter or query.';
+  }, [activityFilter]);
 
   const handleToggle = useCallback(
     (key: string) => {
@@ -105,10 +136,11 @@ export function SignalBrowserScreen() {
       <SignalBrowserRow
         option={item}
         isMonitored={monitoredSet.has(item.key)}
+        liveValue={liveCustomSignals[item.key]}
         onToggle={handleToggle}
       />
     ),
-    [handleToggle, monitoredSet],
+    [handleToggle, liveCustomSignals, monitoredSet],
   );
 
   return (
@@ -125,8 +157,8 @@ export function SignalBrowserScreen() {
 
           <Text style={styles.subtitle}>
             Search your imported pack and pin only the signals you want on the
-            Status tab. {monitoredSignalKeys.length} pinned · {totalCustomSignals}{' '}
-            available
+            Status tab. {activeCustomKeys.size} live · {monitoredSignalKeys.length}{' '}
+            pinned · {totalCustomSignals} available
           </Text>
 
           <TextInput
@@ -168,6 +200,23 @@ export function SignalBrowserScreen() {
             ))}
           </View>
 
+          <View style={styles.filterRow}>
+            {(
+              [
+                ['all', 'All signals'],
+                ['active', 'Live'],
+                ['inactive', 'Not seen'],
+              ] as const
+            ).map(([filter, label]) => (
+              <FilterChip
+                key={filter}
+                label={label}
+                active={activityFilter === filter}
+                onPress={() => setActivityFilter(filter)}
+              />
+            ))}
+          </View>
+
           <LiquidGlassView style={styles.listCard} mode="regular" tintColor="#0A0E17">
             {customMessages.length === 0 && sourceFilter !== 'core' ? (
               <Text style={styles.emptyText}>
@@ -184,9 +233,7 @@ export function SignalBrowserScreen() {
                 windowSize={8}
                 keyboardShouldPersistTaps="handled"
                 ListEmptyComponent={
-                  <Text style={styles.emptyText}>
-                    No signals match your search. Try a different filter or query.
-                  </Text>
+                  <Text style={styles.emptyText}>{emptyListMessage}</Text>
                 }
               />
             )}

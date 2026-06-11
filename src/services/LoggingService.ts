@@ -140,6 +140,10 @@ class LoggingService {
         odometerStart: vehicle.odometerKm,
         gear: vehicle.gear,
         driveState: vehicle.driveState,
+        model: vehicle.vehicleModel,
+        platform: vehicle.vehiclePlatform,
+        drivetrain: vehicle.vehicleDrivetrain,
+        vin: vehicle.vehicleVin ?? undefined,
       },
       stats: {
         totalRawFrames: 0,

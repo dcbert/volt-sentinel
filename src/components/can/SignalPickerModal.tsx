@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import {getAllAvailableSignalOptions} from '../../can/registry';
 import type {SignalOption} from '../../can/registry';
+import {useSettingsStore} from '../../store/useSettingsStore';
 import {palette} from '../../theme/colors';
 import {spacing} from '../../theme/spacing';
 import {typography} from '../../theme/typography';
@@ -29,6 +30,7 @@ export function SignalPickerModal({
 }: SignalPickerModalProps) {
   const [query, setQuery] = useState('');
   const {accent} = useTheme();
+  const customMessages = useSettingsStore(state => state.customCANMessages);
 
   const options = useMemo(() => {
     const all = getAllAvailableSignalOptions();
@@ -42,7 +44,7 @@ export function SignalPickerModal({
         option.label.toLowerCase().includes(normalized) ||
         option.messageName?.toLowerCase().includes(normalized),
     );
-  }, [query]);
+  }, [query, customMessages]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent>

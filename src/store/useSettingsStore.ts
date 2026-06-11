@@ -3,8 +3,8 @@ import {Platform} from 'react-native';
 import {create} from 'zustand';
 import {createJSONStorage, persist} from 'zustand/middleware';
 import type {CustomMessageDef, DashboardCardConfig} from '../can/types';
-import {makeSignalKey} from '../can/types';
-import {getAllAvailableSignalOptions} from '../can/registry';
+import {getSignalOptionByKey} from '../can/registry';
+import {buildCustomSignalIndex} from '../can/signalIndex';
 import {
   DEFAULT_DASHBOARD_CARDS,
   migrateDashboardCards,
@@ -83,20 +83,14 @@ export function pruneMonitoredSignalKeys(
   keys: string[],
   messages: CustomMessageDef[],
 ): string[] {
-  const valid = new Set(getCustomSignalKeysFromMessages(messages));
+  const valid = new Set(buildCustomSignalIndex(messages).keys);
   return keys.filter(key => valid.has(key));
 }
 
 function getCustomSignalKeysFromMessages(
   messages: CustomMessageDef[],
 ): string[] {
-  const keys: string[] = [];
-  for (const message of messages) {
-    for (const signal of message.signals) {
-      keys.push(makeSignalKey(message.name, signal.name));
-    }
-  }
-  return keys;
+  return buildCustomSignalIndex(messages).keys;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -309,7 +303,7 @@ export function createCustomDashboardCard(
   unitOverride?: string,
   precision?: number,
 ): DashboardCardConfig {
-  const option = getAllAvailableSignalOptions().find(item => item.key === signalKey);
+  const option = getSignalOptionByKey(signalKey);
   const id = `custom-${signalKey.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   return {
     id,
@@ -333,12 +327,5 @@ export function findCustomSignalByKey(
   key: string,
   messages: CustomMessageDef[],
 ): {message: CustomMessageDef; signal: CustomMessageDef['signals'][number]} | null {
-  for (const message of messages) {
-    for (const signal of message.signals) {
-      if (makeSignalKey(message.name, signal.name) === key) {
-        return {message, signal};
-      }
-    }
-  }
-  return null;
+  return buildCustomSignalIndex(messages).byKey.get(key) ?? null;
 }

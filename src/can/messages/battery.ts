@@ -16,7 +16,7 @@ export const MSG_BATTERY: MessageDefinition = {
       startBit: 16,
       length: 15,
       type: 'signed',
-      scale: -0.01,
+      scale: -0.1,
     },
   ],
   apply: values => ({
@@ -30,14 +30,18 @@ export const MSG_RANGE: MessageDefinition = {
   name: 'Range',
   signals: [
     {
-      name: 'estimatedRangeMi',
+      name: 'expectedRangeKm',
       startBit: 0,
       length: 10,
       type: 'unsigned',
+      scale: 1.6,
     },
   ],
-  apply: values => ({
-    estimatedRangeMi: values.estimatedRangeMi,
-    estimatedRangeKm: values.estimatedRangeMi * 1.60934,
-  }),
+  apply: values => {
+    const estimatedRangeKm = values.expectedRangeKm;
+    return {
+      estimatedRangeKm,
+      estimatedRangeMi: estimatedRangeKm / 1.60934,
+    };
+  },
 };

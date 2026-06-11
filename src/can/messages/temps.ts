@@ -15,7 +15,7 @@ export const MSG_TEMPS: MessageDefinition = {
     {
       name: 'coolantTempPowertrainC',
       startBit: 10,
-      length: 10,
+      length: 11,
       type: 'unsigned',
       scale: 0.125,
       offset: -40,
