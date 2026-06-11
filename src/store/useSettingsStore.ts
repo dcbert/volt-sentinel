@@ -35,6 +35,7 @@ const defaultSettings: AppSettings = {
   dashboardCards: DEFAULT_DASHBOARD_CARDS,
   customCANMessages: [],
   customCANVersion: 1,
+  monitoredSignalKeys: [],
 };
 
 interface SettingsState extends AppSettings {
@@ -61,6 +62,10 @@ interface SettingsState extends AppSettings {
     cardId: string,
     patch: Partial<DashboardCardConfig>,
   ) => void;
+  addMonitoredSignal: (key: string) => void;
+  removeMonitoredSignal: (key: string) => void;
+  toggleMonitoredSignal: (key: string) => void;
+  clearMonitoredSignals: () => void;
 }
 
 function sortCards(cards: DashboardCardConfig[]): DashboardCardConfig[] {
@@ -72,6 +77,26 @@ function nextCardOrder(cards: DashboardCardConfig[]): number {
     return 0;
   }
   return Math.max(...cards.map(card => card.order)) + 1;
+}
+
+export function pruneMonitoredSignalKeys(
+  keys: string[],
+  messages: CustomMessageDef[],
+): string[] {
+  const valid = new Set(getCustomSignalKeysFromMessages(messages));
+  return keys.filter(key => valid.has(key));
+}
+
+function getCustomSignalKeysFromMessages(
+  messages: CustomMessageDef[],
+): string[] {
+  const keys: string[] = [];
+  for (const message of messages) {
+    for (const signal of message.signals) {
+      keys.push(makeSignalKey(message.name, signal.name));
+    }
+  }
+  return keys;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -124,9 +149,23 @@ export const useSettingsStore = create<SettingsState>()(
       resetDashboardLayout: () =>
         set({dashboardCards: DEFAULT_DASHBOARD_CARDS}),
       setCustomCANMessages: customCANMessages =>
-        set({customCANMessages, customCANVersion: 1}),
+        set({
+          customCANMessages,
+          customCANVersion: 1,
+          monitoredSignalKeys: pruneMonitoredSignalKeys(
+            get().monitoredSignalKeys,
+            customCANMessages,
+          ),
+        }),
       importCustomCANMessages: customCANMessages =>
-        set({customCANMessages, customCANVersion: 1}),
+        set({
+          customCANMessages,
+          customCANVersion: 1,
+          monitoredSignalKeys: pruneMonitoredSignalKeys(
+            get().monitoredSignalKeys,
+            customCANMessages,
+          ),
+        }),
       toggleCustomMessageEnabled: (id, enabled) =>
         set({
           customCANMessages: get().customCANMessages.map(message =>
@@ -135,13 +174,24 @@ export const useSettingsStore = create<SettingsState>()(
               : message,
           ),
         }),
-      removeCustomMessage: id =>
+      removeCustomMessage: id => {
+        const customCANMessages = get().customCANMessages.filter(
+          message => message.id !== id,
+        );
         set({
-          customCANMessages: get().customCANMessages.filter(
-            message => message.id !== id,
+          customCANMessages,
+          monitoredSignalKeys: pruneMonitoredSignalKeys(
+            get().monitoredSignalKeys,
+            customCANMessages,
           ),
+        });
+      },
+      resetCustomCAN: () =>
+        set({
+          customCANMessages: [],
+          customCANVersion: 1,
+          monitoredSignalKeys: [],
         }),
-      resetCustomCAN: () => set({customCANMessages: [], customCANVersion: 1}),
       addOrUpdateDashboardCustomCard: config => {
         const cards = get().dashboardCards;
         const existingIndex = cards.findIndex(card => card.id === config.id);
@@ -174,11 +224,35 @@ export const useSettingsStore = create<SettingsState>()(
             card.id === cardId ? {...card, ...patch} : card,
           ),
         }),
+      addMonitoredSignal: key => {
+        const current = get().monitoredSignalKeys;
+        if (current.includes(key)) {
+          return;
+        }
+        set({monitoredSignalKeys: [...current, key]});
+      },
+      removeMonitoredSignal: key =>
+        set({
+          monitoredSignalKeys: get().monitoredSignalKeys.filter(
+            existing => existing !== key,
+          ),
+        }),
+      toggleMonitoredSignal: key => {
+        const current = get().monitoredSignalKeys;
+        if (current.includes(key)) {
+          set({
+            monitoredSignalKeys: current.filter(existing => existing !== key),
+          });
+          return;
+        }
+        set({monitoredSignalKeys: [...current, key]});
+      },
+      clearMonitoredSignals: () => set({monitoredSignalKeys: []}),
     }),
     {
       name: SETTINGS_KEY,
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 4,
       migrate: (persisted: unknown, version) => {
         const state = persisted as Partial<AppSettings> & {
           dashboardCards?: Array<Partial<DashboardCardConfig> & {id: string; visible: boolean; order: number}>;
@@ -188,7 +262,7 @@ export const useSettingsStore = create<SettingsState>()(
           state.dashboardCards ?? DEFAULT_DASHBOARD_CARDS,
         );
 
-        const base = {
+        let base: AppSettings = {
           ...defaultSettings,
           ...state,
           mockDataMode:
@@ -201,14 +275,22 @@ export const useSettingsStore = create<SettingsState>()(
           dashboardCards: migratedCards,
           customCANMessages: state.customCANMessages ?? [],
           customCANVersion: state.customCANVersion ?? 1,
+          monitoredSignalKeys: state.monitoredSignalKeys ?? [],
         };
 
         if (version < 3) {
-          return {
+          base = {
             ...base,
             dashboardCards: migrateDashboardCards(base.dashboardCards),
             customCANMessages: base.customCANMessages ?? [],
             customCANVersion: 1,
+          };
+        }
+
+        if (version < 4) {
+          base = {
+            ...base,
+            monitoredSignalKeys: base.monitoredSignalKeys ?? [],
           };
         }
 
@@ -242,12 +324,21 @@ export function createCustomDashboardCard(
 }
 
 export function getCustomSignalKeysFromSettings(): string[] {
-  const messages = useSettingsStore.getState().customCANMessages;
-  const keys: string[] = [];
+  return getCustomSignalKeysFromMessages(
+    useSettingsStore.getState().customCANMessages,
+  );
+}
+
+export function findCustomSignalByKey(
+  key: string,
+  messages: CustomMessageDef[],
+): {message: CustomMessageDef; signal: CustomMessageDef['signals'][number]} | null {
   for (const message of messages) {
     for (const signal of message.signals) {
-      keys.push(makeSignalKey(message.name, signal.name));
+      if (makeSignalKey(message.name, signal.name) === key) {
+        return {message, signal};
+      }
     }
   }
-  return keys;
+  return null;
 }

@@ -1,18 +1,23 @@
 import { LiquidGlassView } from '@callstack/liquid-glass';
+import { useNavigation } from '@react-navigation/native';
 import { formatDistanceToNow } from 'date-fns';
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SignalListItem } from '../components/can/SignalListItem';
+import { MonitoredSignalRow } from '../components/can/MonitoredSignalRow';
 import { GridBackground } from '../components/ui/GridBackground';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
-import { makeSignalKey } from '../can/types';
-import { useSettingsStore } from '../store/useSettingsStore';
+import { openSignalBrowser } from '../navigation/navigationHelpers';
+import {
+  findCustomSignalByKey,
+  useSettingsStore,
+} from '../store/useSettingsStore';
 import { useVehicleStore } from '../store/useVehicleStore';
 import { useShallow } from 'zustand/react/shallow';
 import { palette } from '../theme/colors';
 import { spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
+import { useTheme } from '../theme/useTheme';
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
@@ -24,6 +29,8 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function VehicleStatusScreen() {
+  const navigation = useNavigation();
+  const { accent } = useTheme();
   const vehicle = useVehicleStore(
     useShallow(state => ({
       lastUpdate: state.lastUpdate,
@@ -41,29 +48,42 @@ export function VehicleStatusScreen() {
       socAvg: state.socAvg,
       socMax: state.socMax,
       odometerKm: state.odometerKm,
-      customSignals: state.customSignals,
     })),
   );
   const customMessages = useSettingsStore(state => state.customCANMessages);
-  const liveSignals = vehicle.customSignals;
+  const monitoredSignalKeys = useSettingsStore(
+    state => state.monitoredSignalKeys,
+  );
+
   const lastUpdate = vehicle.lastUpdate
     ? formatDistanceToNow(vehicle.lastUpdate, { addSuffix: true })
     : 'Never';
 
-  const customExplorerItems = useMemo(
+  const monitoredItems = useMemo(
     () =>
-      customMessages.flatMap(message =>
-        message.signals.map(signal => {
-          const key = makeSignalKey(message.name, signal.name);
+      monitoredSignalKeys
+        .map(key => {
+          const match = findCustomSignalByKey(key, customMessages);
+          if (!match) {
+            return null;
+          }
           return {
             key,
-            signal,
-            message,
-            liveValue: liveSignals[key],
+            signal: match.signal,
+            message: match.message,
           };
-        }),
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null),
+    [customMessages, monitoredSignalKeys],
+  );
+
+  const totalCustomSignals = useMemo(
+    () =>
+      customMessages.reduce(
+        (count, message) => count + message.signals.length,
+        0,
       ),
-    [customMessages, liveSignals],
+    [customMessages],
   );
 
   return (
@@ -74,7 +94,6 @@ export function VehicleStatusScreen() {
           <Text style={styles.title}>VEHICLE STATUS</Text>
           <Text style={styles.subtitle}>Updated {lastUpdate}</Text>
 
-          {/* Drive & Controls */}
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
             <Row label="Drive State" value={vehicle.driveState} />
             <Row label="Gear" value={vehicle.gear} />
@@ -82,21 +101,18 @@ export function VehicleStatusScreen() {
             <Row label="Brake Pedal" value={vehicle.brakePedal ? 'Pressed' : 'Released'} />
           </LiquidGlassView>
 
-          {/* Temperatures */}
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
             <Row label="Coolant (Powertrain)" value={`${vehicle.coolantTempPowertrainC.toFixed(1)}°C`} />
             <Row label="Ambient Temperature" value={`${vehicle.ambientTempC.toFixed(1)}°C`} />
             <Row label="Battery Temperature" value={`${vehicle.batteryTempC.toFixed(1)}°C`} />
           </LiquidGlassView>
 
-          {/* Torque */}
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
             <Row label="Rear Torque Request" value={`${vehicle.rearTorqueRequest.toFixed(0)} Nm`} />
             <Row label="Rear Torque Actual" value={`${vehicle.rearTorqueActual.toFixed(0)} Nm`} />
             <Row label="Front Torque Actual" value={`${vehicle.frontTorqueActual.toFixed(0)} Nm`} />
           </LiquidGlassView>
 
-          {/* Battery & Odometer */}
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
             <Row label="SOC Min" value={`${vehicle.socMin.toFixed(1)}%`} />
             <Row label="SOC Average" value={`${vehicle.socAvg.toFixed(1)}%`} />
@@ -104,23 +120,51 @@ export function VehicleStatusScreen() {
             <Row label="Odometer" value={`${vehicle.odometerKm.toFixed(1)} km`} />
           </LiquidGlassView>
 
-          {/* Custom Signals */}
-          <Text style={styles.sectionTitle}>Additional / Custom Signals</Text>
+          <View style={styles.customHeader}>
+            <View style={styles.customHeaderText}>
+              <Text style={styles.sectionTitle}>Pinned Signals</Text>
+              <Text style={styles.sectionMeta}>
+                {monitoredItems.length} shown
+                {totalCustomSignals > 0
+                  ? ` · ${totalCustomSignals} available`
+                  : ''}
+              </Text>
+            </View>
+            <Pressable
+              onPress={() => openSignalBrowser(navigation)}
+              hitSlop={8}>
+              <Text style={[styles.manageAction, { color: accent.primary }]}>
+                Manage
+              </Text>
+            </Pressable>
+          </View>
+
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
-            {customExplorerItems.length === 0 ? (
+            {customMessages.length === 0 ? (
               <Text style={styles.emptyText}>
                 No custom messages loaded. Import a pack in Settings → CAN
-                Messages to extend your data.
+                Messages, then pin the signals you want to monitor here.
               </Text>
+            ) : monitoredItems.length === 0 ? (
+              <View style={styles.emptyState}>
+                <Text style={styles.emptyText}>
+                  You have {totalCustomSignals} signals available, but none are
+                  pinned yet. Pin only what you need to keep the app fast.
+                </Text>
+                <Pressable onPress={() => openSignalBrowser(navigation)}>
+                  <Text style={[styles.emptyAction, { color: accent.primary }]}>
+                    Browse & pin signals
+                  </Text>
+                </Pressable>
+              </View>
             ) : (
-              customExplorerItems.map(item => (
-                <SignalListItem
+              monitoredItems.map(item => (
+                <MonitoredSignalRow
                   key={item.key}
                   signalKey={item.key}
                   signalName={item.signal.name}
                   messageName={item.message.name}
                   unit={item.signal.unit}
-                  liveValue={item.liveValue}
                   definition={item.signal}
                 />
               ))
@@ -157,10 +201,28 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     textTransform: 'capitalize',
   },
+  customHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+    gap: spacing.md,
+  },
+  customHeaderText: {
+    flex: 1,
+  },
   sectionTitle: {
     ...typography.label,
     color: palette.textMuted,
-    marginTop: spacing.sm,
+  },
+  sectionMeta: {
+    ...typography.caption,
+    color: palette.textSecondary,
+    marginTop: 4,
+  },
+  manageAction: {
+    ...typography.caption,
+    fontWeight: '700',
   },
   card: {
     padding: spacing.lg,
@@ -185,9 +247,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     textTransform: 'capitalize',
   },
+  emptyState: {
+    gap: spacing.sm,
+  },
   emptyText: {
     ...typography.body,
     color: palette.textSecondary,
     paddingVertical: spacing.sm,
+  },
+  emptyAction: {
+    ...typography.caption,
+    fontWeight: '700',
   },
 });

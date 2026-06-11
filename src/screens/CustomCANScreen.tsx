@@ -1,5 +1,7 @@
 import {LiquidGlassView} from '@callstack/liquid-glass';
-import React, {useMemo, useState} from 'react';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
+import React, {useState} from 'react';
 import {
   Alert,
   Modal,
@@ -7,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { ScreenScrollView } from '../components/ui/ScreenScrollView';
@@ -16,6 +17,7 @@ import {CustomMessageCard} from '../components/can/CustomMessageCard';
 import {ImportExportBar} from '../components/can/ImportExportBar';
 import {SignalListItem} from '../components/can/SignalListItem';
 import {ConnectionDot} from '../components/ui/ConnectionDot';
+import {GlowButton} from '../components/ui/GlowButton';
 import {GridBackground} from '../components/ui/GridBackground';
 import {useToast} from '../components/ui/Toast';
 import {
@@ -25,6 +27,7 @@ import {
 import {makeSignalKey} from '../can/types';
 import type {CustomMessageDef} from '../can/types';
 import {formatValidationError} from '../can/validation/customMessageSchema';
+import type {SettingsStackParamList} from '../navigation/SettingsNavigator';
 import {canService} from '../services/CanService';
 import {customCANService} from '../services/CustomCANService';
 import {useSettingsStore} from '../store/useSettingsStore';
@@ -34,10 +37,13 @@ import {spacing} from '../theme/spacing';
 import {typography} from '../theme/typography';
 import {exportJSONFile, pickJSONFile} from '../utils/fileHelpers';
 
-type ExplorerFilter = 'all' | 'custom';
-
 export function CustomCANScreen() {
+  const navigation =
+    useNavigation<NativeStackNavigationProp<SettingsStackParamList>>();
   const messages = useSettingsStore(state => state.customCANMessages);
+  const monitoredCount = useSettingsStore(
+    state => state.monitoredSignalKeys.length,
+  );
   const status = useVehicleStore(state => state.connectionStatus);
   const liveSignals = useAllCustomSignals();
   const {showToast} = useToast();
@@ -46,35 +52,11 @@ export function CustomCANScreen() {
   const [selectedMessage, setSelectedMessage] = useState<CustomMessageDef | null>(
     null,
   );
-  const [explorerFilter, setExplorerFilter] = useState<ExplorerFilter>('all');
-  const [search, setSearch] = useState('');
 
-  const explorerItems = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    const items = messages.flatMap(message =>
-      message.signals.map(signal => {
-        const key = makeSignalKey(message.name, signal.name);
-        return {
-          key,
-          signal,
-          message,
-          liveValue: liveSignals[key],
-        };
-      }),
-    );
-
-    const filtered = items.filter(item => {
-      if (normalized) {
-        const haystack = `${item.key} ${item.signal.name} ${item.message.name}`.toLowerCase();
-        if (!haystack.includes(normalized)) {
-          return false;
-        }
-      }
-      return true;
-    });
-
-    return filtered;
-  }, [liveSignals, messages, search]);
+  const totalSignals = messages.reduce(
+    (count, message) => count + message.signals.length,
+    0,
+  );
 
   const handleImport = async () => {
     setLoading(true);
@@ -167,8 +149,8 @@ export function CustomCANScreen() {
             <ConnectionDot status={status} />
           </View>
           <Text style={styles.subtitle}>
-            Custom messages decode in real-time alongside built-in ones. Add
-            them to your Dashboard in Layout Editor.
+            Import signal definitions here. Pin only the signals you need from
+            the browser to keep Status fast.
           </Text>
 
           <ImportExportBar
@@ -200,51 +182,18 @@ export function CustomCANScreen() {
             ))
           )}
 
-          <View style={styles.explorerHeader}>
-            <Text style={styles.sectionTitle}>Signal Explorer</Text>
-            <View style={styles.filterRow}>
-              {(['all', 'custom'] as ExplorerFilter[]).map(filter => (
-                <Pressable
-                  key={filter}
-                  onPress={() => setExplorerFilter(filter)}
-                  style={[
-                    styles.filterChip,
-                    explorerFilter === filter && styles.filterChipActive,
-                  ]}>
-                  <Text style={styles.filterLabel}>{filter}</Text>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-
-          <TextInput
-            style={styles.search}
-            value={search}
-            onChangeText={setSearch}
-            placeholder="Search signals..."
-            placeholderTextColor={palette.textMuted}
-          />
-
-          <LiquidGlassView style={styles.explorerCard} mode="regular" tintColor="#0A0E17">
-            {explorerItems.length === 0 ? (
-              <Text style={styles.emptyText}>
-                {messages.length === 0
-                  ? 'No custom messages loaded. Import a pack to see live values here.'
-                  : 'No signals match your search.'}
-              </Text>
-            ) : (
-              explorerItems.map(item => (
-                <SignalListItem
-                  key={item.key}
-                  signalKey={item.key}
-                  signalName={item.signal.name}
-                  messageName={item.message.name}
-                  unit={item.signal.unit}
-                  liveValue={item.liveValue}
-                  definition={item.signal}
-                />
-              ))
-            )}
+          <Text style={styles.sectionTitle}>Signal Browser</Text>
+          <LiquidGlassView style={styles.browserCard} mode="regular" tintColor="#0A0E17">
+            <Text style={styles.browserText}>
+              {totalSignals > 0
+                ? `${totalSignals} signals loaded · ${monitoredCount} pinned to Status`
+                : 'After importing, search and pin only the signals you care about.'}
+            </Text>
+            <GlowButton
+              title="BROWSE & PIN SIGNALS"
+              onPress={() => navigation.navigate('SignalBrowser')}
+              style={styles.browserButton}
+            />
           </LiquidGlassView>
 
           <Pressable onPress={confirmReset}>
@@ -328,41 +277,17 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: palette.textSecondary,
   },
-  explorerHeader: {
-    gap: spacing.sm,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  filterChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-  },
-  filterChipActive: {
-    backgroundColor: 'rgba(255,255,255,0.08)',
-  },
-  filterLabel: {
-    ...typography.caption,
-    color: palette.textSecondary,
-    textTransform: 'capitalize',
-  },
-  search: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.1)',
-    borderRadius: 12,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 12,
-    color: palette.textPrimary,
-    backgroundColor: 'rgba(0,0,0,0.3)',
-    fontSize: 16,
-  },
-  explorerCard: {
+  browserCard: {
     padding: spacing.lg,
     borderRadius: 20,
+    gap: spacing.md,
+  },
+  browserText: {
+    ...typography.body,
+    color: palette.textSecondary,
+  },
+  browserButton: {
+    marginTop: spacing.xs,
   },
   reset: {
     ...typography.caption,

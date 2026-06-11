@@ -248,11 +248,25 @@ export function SettingsScreen() {
           <SectionTitle>CAN Messages</SectionTitle>
           <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
             <Text style={styles.meta}>
-              Import custom signal definitions and explore live decoded values.
+              Import custom signal definitions from JSON packs.
             </Text>
             <GlowButton
               title="MANAGE CAN MESSAGES"
               onPress={() => navigation.navigate('CustomCAN')}
+              style={styles.canButton}
+            />
+          </LiquidGlassView>
+
+          <SectionTitle>Status Signals</SectionTitle>
+          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+            <Text style={styles.meta}>
+              {settings.monitoredSignalKeys.length > 0
+                ? `${settings.monitoredSignalKeys.length} signals pinned to Status. Search your pack and add only what you need.`
+                : 'Pin only the signals you want on the Status tab to keep the app fast.'}
+            </Text>
+            <GlowButton
+              title="BROWSE & PIN SIGNALS"
+              onPress={() => navigation.navigate('SignalBrowser')}
               style={styles.canButton}
             />
           </LiquidGlassView>

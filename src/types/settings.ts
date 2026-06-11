@@ -26,4 +26,6 @@ export interface AppSettings {
   dashboardCards: DashboardCardConfig[];
   customCANMessages: CustomMessageDef[];
   customCANVersion: number;
+  /** Custom signal keys pinned to the Status tab */
+  monitoredSignalKeys: string[];
 }

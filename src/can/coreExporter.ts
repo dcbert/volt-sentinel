@@ -41,7 +41,7 @@ export function exportFullRegistryAsCustomJSON(): CustomCANFile {
     app: 'VoltSentinel',
     exportedAt: new Date().toISOString(),
     description: 'Full VoltSentinel core registry export',
-    messages: CAN_MESSAGE_REGISTRY.map(definition => ({
+    messages: Array.from(CAN_MESSAGE_REGISTRY.values()).map(definition => ({
       id: definition.id,
       name: definition.name,
       dlc: 8,

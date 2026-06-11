@@ -22,42 +22,50 @@ import {MSG_FRONT_TORQUE, MSG_REAR_TORQUE} from './messages/torque';
 /**
  * Central registry for all CAN message decoders.
  * To add a new message: create src/can/messages/<name>.ts and append here.
+ *
+ * Map keyed by CAN ID for O(1) lookup in the decoder hot path and
+ * architectural consistency with the dynamic message registry.
  */
-export const CAN_MESSAGE_REGISTRY: MessageDefinition[] = [
-  MSG_SPEED,
-  MSG_SOC,
-  MSG_REAR_TORQUE,
-  MSG_FRONT_TORQUE,
-  MSG_REAR_POWER,
-  MSG_FRONT_POWER,
-  MSG_POWER_LIMITS,
-  MSG_TOTAL_ENERGY,
-  MSG_TEMPS,
-  MSG_DRIVE_STATE,
-  MSG_ODOMETER,
-  MSG_BATTERY,
-  MSG_RANGE,
-];
+export const CAN_MESSAGE_REGISTRY = new Map<number, MessageDefinition>([
+  [MSG_SPEED.id, MSG_SPEED],
+  [MSG_SOC.id, MSG_SOC],
+  [MSG_REAR_TORQUE.id, MSG_REAR_TORQUE],
+  [MSG_FRONT_TORQUE.id, MSG_FRONT_TORQUE],
+  [MSG_REAR_POWER.id, MSG_REAR_POWER],
+  [MSG_FRONT_POWER.id, MSG_FRONT_POWER],
+  [MSG_POWER_LIMITS.id, MSG_POWER_LIMITS],
+  [MSG_TOTAL_ENERGY.id, MSG_TOTAL_ENERGY],
+  [MSG_TEMPS.id, MSG_TEMPS],
+  [MSG_DRIVE_STATE.id, MSG_DRIVE_STATE],
+  [MSG_ODOMETER.id, MSG_ODOMETER],
+  [MSG_BATTERY.id, MSG_BATTERY],
+  [MSG_RANGE.id, MSG_RANGE],
+]);
 
 const dynamicRegistry = new Map<number, CustomMessageDef>();
 
-export const CAN_SUBSCRIBE_IDS: number[] = CAN_MESSAGE_REGISTRY.map(
-  message => message.id,
+export const CAN_SUBSCRIBE_IDS: number[] = Array.from(
+  CAN_MESSAGE_REGISTRY.keys(),
 );
 
 export function getMessageById(id: number): MessageDefinition | undefined {
-  return CAN_MESSAGE_REGISTRY.find(message => message.id === id);
+  return CAN_MESSAGE_REGISTRY.get(id);
 }
 
 export function getCoreMessageIds(): number[] {
-  return CAN_MESSAGE_REGISTRY.map(message => message.id);
+  return Array.from(CAN_MESSAGE_REGISTRY.keys());
 }
 
 export function addDynamicMessages(defs: CustomMessageDef[]): void {
   for (const def of defs) {
-    if (CAN_MESSAGE_REGISTRY.some(message => message.id === def.id)) {
+    if (CAN_MESSAGE_REGISTRY.has(def.id)) {
       throw new Error(
         `Duplicate message ID 0x${def.id.toString(16).toUpperCase()} already exists in core registry`,
+      );
+    }
+    if (dynamicRegistry.has(def.id)) {
+      throw new Error(
+        `Duplicate message ID 0x${def.id.toString(16).toUpperCase()} already exists in dynamic registry`,
       );
     }
     dynamicRegistry.set(def.id, def);

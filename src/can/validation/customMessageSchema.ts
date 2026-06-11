@@ -97,7 +97,7 @@ export function normalizeId(id: number | string): number {
 }
 
 export function getCoreMessageIds(): Set<number> {
-  return new Set(CAN_MESSAGE_REGISTRY.map(message => message.id));
+  return new Set(CAN_MESSAGE_REGISTRY.keys());
 }
 
 export function validateNoCoreCollision(
