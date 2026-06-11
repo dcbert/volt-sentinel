@@ -66,12 +66,12 @@ describe('CustomCANService', () => {
     expect(useSettingsStore.getState().customCANMessages[0].enabled).toBe(true);
   });
 
-  it('rejects core ID collisions on import', async () => {
-    await expect(
-      customCANService.importFromJSON({
-        version: '1.0',
-        messages: [{...sampleFile.messages[0], id: 0x257}],
-      }),
-    ).rejects.toThrow(/core registry/);
+  it('silently skips core ID collisions on import', async () => {
+    const result = await customCANService.importFromJSON({
+      version: '1.0',
+      messages: [{...sampleFile.messages[0], id: 0x257}],
+    });
+    expect(result.newMessageCount).toBe(0);
+    expect(useSettingsStore.getState().customCANMessages).toHaveLength(0);
   });
 });

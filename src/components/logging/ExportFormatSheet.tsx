@@ -47,7 +47,7 @@ export function ExportFormatSheet({
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.overlay}>
-        <LiquidGlassView style={styles.sheet} mode="prominent" tintColor="#0A0E17">
+        <LiquidGlassView style={styles.sheet} effect="regular" tintColor="#0A0E17">
           <View style={styles.header}>
             <Text style={styles.title}>Export Log</Text>
             <Pressable onPress={onClose} disabled={loading}>

@@ -1,15 +1,38 @@
 {
   "name": "voltsentinel",
   "version": "0.0.1",
-  "private": true,
+  "private": false,
+  "description": "Real-time Tesla Model 3/Y CAN monitor with Liquid Glass UI, live charts, and Panda UDP support.",
+  "license": "MIT",
+  "author": "David Ebert (https://github.com/dcbert)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dcbert/volt-sentinel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dcbert/volt-sentinel/issues"
+  },
+  "homepage": "https://github.com/dcbert/volt-sentinel#readme",
+  "keywords": [
+    "tesla",
+    "model-3",
+    "model-y",
+    "can-bus",
+    "obd",
+    "panda",
+    "react-native",
+    "ev"
+  ],
   "scripts": {
     "android": "react-native run-android",
     "ios": "react-native run-ios",
     "ios:release": "react-native run-ios --mode Release",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "start": "react-native start",
     "test": "jest",
-    "mock:adapter": "tsx scripts/mock-adapter-server.ts"
+    "mock:adapter": "tsx scripts/mock-adapter-server.ts",
+    "generate:mock-replay": "tsx scripts/generate-mock-replay.ts"
   },
   "dependencies": {
     "@bottom-tabs/react-navigation": "^1.2.0",

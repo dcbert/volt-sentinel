@@ -9,7 +9,7 @@ import path from 'node:path';
 
 const REPLAY_FILE = path.join(
   process.cwd(),
-  'examples/drive-highland-export.jsonl',
+  'examples/mock-drive-session.jsonl',
 );
 
 describe('session replay', () => {
@@ -33,13 +33,13 @@ describe('session replay', () => {
     expect(replay.vehicleInfo?.gear).toBe('D');
   });
 
-  it('loads the highland export and produces decodable replay batches', () => {
+  it('loads the synthetic mock session and produces decodable replay batches', () => {
     resetVehicleProfileDetector();
     const replay = loadSessionReplay(REPLAY_FILE);
 
-    expect(replay.totalRawFrames).toBeGreaterThan(100_000);
-    expect(replay.totalBatches).toBeGreaterThan(8_000);
-    expect(replay.durationSec).toBeGreaterThan(100);
+    expect(replay.totalRawFrames).toBeGreaterThan(1_000);
+    expect(replay.totalBatches).toBeGreaterThanOrEqual(1);
+    expect(replay.durationSec).toBeGreaterThan(5);
 
     const drivingBatch = replay.batches.find(batch =>
       batch.frames.some(frame => frame.id === 0x257 || frame.id === 0x118),
@@ -55,15 +55,8 @@ describe('session replay', () => {
     expect(core.gear).toBe('D');
 
     const allFrames = replay.batches.flatMap(replayBatch => replayBatch.frames);
-    const vinFrameCount = allFrames
-      .slice(0, 5000)
-      .filter(frame => frame.id === 0x405).length;
-    expect(vinFrameCount).toBeGreaterThan(0);
-
-    const {core: fullCore} = canDecoder.decodeBatch(allFrames.slice(0, 5000));
-    expect(fullCore.socUi).toBeGreaterThan(60);
-    expect(fullCore.batteryCurrent).toBeGreaterThan(5);
-    expect(fullCore.vehiclePlatform).toBe('model3-highland');
-    expect(fullCore.vehicleVin).toBe('LRW3E7FS1RC950568');
+    const {core: fullCore} = canDecoder.decodeBatch(allFrames.slice(0, 500));
+    expect(fullCore.socUi).toBeGreaterThan(10);
+    expect(fullCore.batteryVoltage).toBeGreaterThan(300);
   });
 });

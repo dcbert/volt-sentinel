@@ -2,7 +2,7 @@
   "version": "1.0",
   "app": "VoltSentinel",
   "exportedAt": "2026-06-10T19:51:30.033419Z",
-  "description": "Converted from ../examples/tesla_model3.dbc (strict=False, cantools compatible)",
+  "description": "Converted from examples/tesla_model3.dbc (source: https://github.com/joshwardell/model3dbc, strict=False, cantools compatible)",
   "messages": [
     {
       "id": 17,

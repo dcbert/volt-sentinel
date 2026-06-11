@@ -114,10 +114,12 @@ describe('filterSignalOptions', () => {
       },
       DriveState_gear: {
         value: 'D',
+        lastUpdate: Date.now(),
         messageId: 0x456,
         messageName: 'DriveState',
       } as {
         value: string;
+        lastUpdate: number;
         messageId: number;
         messageName: string;
       },

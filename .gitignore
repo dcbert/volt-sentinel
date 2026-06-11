@@ -81,3 +81,46 @@ __pycache__/
 *.pyd
 env/
 venv/
+scripts/venv/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.mobileprovision
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Logs & local vehicle captures (may contain VIN, odometer, GPS)
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+examples/*-export*.jsonl
+examples/*-capture*.jsonl
+examples/private/
+local/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursor/
+
+# React Native / native build artifacts
+ios/build/
+ios/Pods/
+android/app/build/
+android/.gradle/
+android/local.properties
+*.tsbuildinfo
+
+# macOS / Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini

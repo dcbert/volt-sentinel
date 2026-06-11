@@ -160,7 +160,7 @@ export function CustomCANScreen() {
 
           <Text style={styles.sectionTitle}>Loaded Messages</Text>
           {messages.length === 0 ? (
-            <LiquidGlassView style={styles.emptyCard} mode="regular" tintColor="#0A0E17">
+            <LiquidGlassView style={styles.emptyCard} effect="regular" tintColor="#0A0E17">
               <Text style={styles.emptyText}>
                 No custom messages loaded. Import a JSON pack to extend your
                 signals.
@@ -181,7 +181,7 @@ export function CustomCANScreen() {
           )}
 
           <Text style={styles.sectionTitle}>Signal Browser</Text>
-          <LiquidGlassView style={styles.browserCard} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.browserCard} effect="regular" tintColor="#0A0E17">
             <Text style={styles.browserText}>
               {totalSignals > 0
                 ? `${totalSignals} signals loaded · ${monitoredCount} pinned to Status`
@@ -202,7 +202,7 @@ export function CustomCANScreen() {
 
       <Modal visible={selectedMessage !== null} animationType="slide" transparent>
         <View style={styles.modalOverlay}>
-          <LiquidGlassView style={styles.modalSheet} mode="prominent" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.modalSheet} effect="regular" tintColor="#0A0E17">
             <Text style={styles.modalTitle}>
               {selectedMessage
                 ? `0x${selectedMessage.id.toString(16).toUpperCase()} · ${selectedMessage.name}`

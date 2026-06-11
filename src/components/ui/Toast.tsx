@@ -1,5 +1,5 @@
 import React, {createContext, useCallback, useContext, useState} from 'react';
-import {Animated, StyleSheet, Text, View} from 'react-native';
+import {Animated, StyleSheet, Text} from 'react-native';
 import {useScrollBottomInset} from '../../hooks/useScrollBottomInset';
 import {useTheme} from '../../theme/useTheme';
 import {palette} from '../../theme/colors';

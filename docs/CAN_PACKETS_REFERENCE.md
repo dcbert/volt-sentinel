@@ -1,11 +1,16 @@
 # Tesla Model 3 CAN Bus Messages - Complete Reference
 
-**Source:** Model 3 CAN bus IDs and data - Google Sheet / PDF export
+**Source:** [joshwardell/model3dbc](https://github.com/joshwardell/model3dbc) — Tesla
+Model 3/Y community DBC (MIT). Originally extracted from the Model 3 CAN bus
+IDs community spreadsheet / PDF.
 **Date extracted:** 2026-06-07
 **Project:** VoltSentinel (Tesla CAN monitor)
-**Warning:** This spreadsheet is out of date. Refer to the latest DBC file for production use. Message list on the last sheet of the original document.
+**Warning:** Community DBCs lag firmware updates. Always prefer the latest
+commit from the upstream repository for production use.
 
-> This file serves as the **authoritative signal reference** for the CAN decoders implemented in `src/can/messages/`. Only a curated high-value subset is currently wired into the live registry (see `src/can/registry.ts` and `docs/MAIN.md`).
+> This file documents the curated subset wired into `src/can/messages/`. See
+> `src/can/registry.ts`, `docs/MAIN.md`, and `ATTRIBUTION.md` for licensing and
+> upstream links.
 
 **Legend:**
 - CAN ID: Hexadecimal identifier
@@ -400,7 +405,10 @@
 
 **End of document.**
 
-This file contains every CAN ID and signal description extracted from the provided spreadsheet/PDF. It is the source of truth for bit positions, scales, and offsets used by VoltSentinel's decoder.
+This file documents the curated subset wired into VoltSentinel's core decoders.
+For usage guides see [CAN_SIGNALS.md](./CAN_SIGNALS.md) and
+[USER_GUIDE.md](./USER_GUIDE.md). Upstream source:
+[joshwardell/model3dbc](https://github.com/joshwardell/model3dbc).
 
 ### Currently Implemented in the App
 

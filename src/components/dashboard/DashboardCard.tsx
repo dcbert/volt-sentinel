@@ -69,11 +69,10 @@ export const DashboardCard = React.memo(function DashboardCard({
   compact = false,
   width,
 }: DashboardCardProps) {
-  const selector = useMemo(
-    () => buildCardSelector(config),
-    [config.id, config.type, config.signalKey],
+  const selector = useMemo(() => buildCardSelector(config), [config]);
+  const data = useVehicleStore(
+    useShallow(selector as (state: VehicleState) => Record<string, unknown>),
   );
-  const data = useVehicleStore(useShallow(selector));
   const units = useSettingsStore(state => state.units);
 
   const content = getCardContent(config, data, units, compact);
@@ -86,7 +85,7 @@ export const DashboardCard = React.memo(function DashboardCard({
         compact && styles.cardCompact,
         width != null && {width, minWidth: width, flexGrow: 0},
       ]}
-      mode="regular"
+      effect="regular"
       tintColor="#0A0E17"
     >
       {content}

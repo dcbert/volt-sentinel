@@ -66,7 +66,7 @@ export function Speedometer({
           padding,
         },
       ]}
-      mode="regular"
+      effect="regular"
       tintColor="#0A0E17">
       <View style={[styles.container, {width: size, height: size}]}>
         <Svg width={size} height={size}>

@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an idea for VoltSentinel
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem you want solved. For new CAN signals, link to [model3dbc](https://github.com/joshwardell/model3dbc) or another authoritative source if possible.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / use case
+      placeholder: I'm always frustrated when…
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false

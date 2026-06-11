@@ -25,7 +25,7 @@ function StatCard({
   return (
     <LiquidGlassView
       style={[styles.statCard, compact && styles.statCardCompact]}
-      mode="regular"
+      effect="regular"
       tintColor="#0A0E17">
       <Text style={styles.label}>{label}</Text>
       <Text
@@ -92,7 +92,7 @@ export function EnergyScreen() {
   );
 
   const flowCard = (
-    <LiquidGlassView style={styles.flowCard} mode="regular" tintColor="#0A0E17">
+    <LiquidGlassView style={styles.flowCard} effect="regular" tintColor="#0A0E17">
       <PowerFlowBar
         powerKw={totalPower}
         maxKw={vehicle.dischargePowerLimitKw}

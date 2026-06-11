@@ -4,7 +4,6 @@ import {
   parseCustomCANFile,
 } from '../can/validation/customMessageSchema';
 import {
-  addDynamicMessages,
   getAllCustomMessages,
   replaceDynamicMessages,
   removeDynamicMessage,

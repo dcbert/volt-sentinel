@@ -24,7 +24,7 @@ export function CustomMessageCard({
   const hexId = `0x${message.id.toString(16).toUpperCase()}`;
 
   return (
-    <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+    <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.hexId}>{hexId}</Text>

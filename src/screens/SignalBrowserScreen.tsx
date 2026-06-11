@@ -85,7 +85,11 @@ export function SignalBrowserScreen() {
     [liveCustomSignals],
   );
 
-  const allOptions = useMemo(() => getAllAvailableSignalOptions(), [customMessages]);
+  const customCANVersion = useSettingsStore(state => state.customCANVersion);
+  const allOptions = useMemo(() => {
+    void customCANVersion;
+    return getAllAvailableSignalOptions();
+  }, [customCANVersion]);
 
   const filteredOptions = useMemo(
     () =>
@@ -217,7 +221,7 @@ export function SignalBrowserScreen() {
             ))}
           </View>
 
-          <LiquidGlassView style={styles.listCard} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.listCard} effect="regular" tintColor="#0A0E17">
             {customMessages.length === 0 && sourceFilter !== 'core' ? (
               <Text style={styles.emptyText}>
                 No custom messages loaded. Import a pack in CAN Messages first,

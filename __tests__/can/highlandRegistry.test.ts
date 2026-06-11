@@ -64,19 +64,20 @@ describe('vehicle profile detection', () => {
   });
   it('reconstructs VIN when mux 16 arrives after mux 17/18', () => {
     const detector = new VehicleProfileDetector();
-    detector.observeFrame(frame(0x405, '1133453746533152'));
-    detector.observeFrame(frame(0x405, '1243393530353638'));
-    detector.observeFrame(frame(0x405, '10000000004c5257'));
+    // Synthetic test VIN: 5YJ3E1EA1KF000001 (not a real vehicle)
+    detector.observeFrame(frame(0x405, '113345314541314b'));
+    detector.observeFrame(frame(0x405, '1246303030303031'));
+    detector.observeFrame(frame(0x405, '100000000035594a'));
 
-    expect(detector.getProfile().vin).toBe('LRW3E7FS1RC950568');
+    expect(detector.getProfile().vin).toBe('5YJ3E1EA1KF000001');
   });
 
   it('reconstructs VIN and identifies Model 3 Highland from export frames', () => {
     const detector = new VehicleProfileDetector();
     const frames = [
-      frame(0x405, '10000000004c5257'),
-      frame(0x405, '1133453746533152'),
-      frame(0x405, '1243393530353638'),
+      frame(0x405, '100000000035594a'),
+      frame(0x405, '113345314541314b'),
+      frame(0x405, '1246303030303031'),
       frame(0x7ff, '01a55449427de100'),
       frame(0x7ff, '0301086de0401e00'),
       frame(0x1d8, '2970000dc0022061'),
@@ -87,7 +88,7 @@ describe('vehicle profile detection', () => {
     }
 
     const profile = detector.getProfile();
-    expect(profile.vin).toBe('LRW3E7FS1RC950568');
+    expect(profile.vin).toBe('5YJ3E1EA1KF000001');
     expect(profile.model).toBe('Model 3');
     expect(profile.platform).toBe('model3-highland');
     expect(profile.chassisType).toBe(2);

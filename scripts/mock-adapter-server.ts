@@ -8,7 +8,7 @@ const HOST = process.env.MOCK_ADAPTER_HOST ?? '0.0.0.0';
 const PORT = Number(process.env.MOCK_ADAPTER_PORT ?? 1338);
 const REPLAY_FILE =
   process.env.MOCK_REPLAY_FILE ??
-  path.join(process.cwd(), 'examples/drive-highland-export.jsonl');
+  path.join(process.cwd(), 'examples/mock-drive-session.jsonl');
 const REPLAY_SPEED = Number(process.env.MOCK_REPLAY_SPEED ?? 1);
 
 interface ClientState {

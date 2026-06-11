@@ -9,6 +9,7 @@ interface MonitoredSignalRowProps {
   messageName: string;
   unit?: string;
   definition?: SignalDef;
+  compact?: boolean;
 }
 
 export const MonitoredSignalRow = React.memo(function MonitoredSignalRow({
@@ -17,6 +18,7 @@ export const MonitoredSignalRow = React.memo(function MonitoredSignalRow({
   messageName,
   unit,
   definition,
+  compact = false,
 }: MonitoredSignalRowProps) {
   const liveValue = useCustomSignal(signalKey);
 
@@ -28,6 +30,7 @@ export const MonitoredSignalRow = React.memo(function MonitoredSignalRow({
       unit={unit}
       liveValue={liveValue}
       definition={definition}
+      compact={compact}
     />
   );
 });

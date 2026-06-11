@@ -22,7 +22,7 @@ function DashboardHeader({
   connectionStatus,
   compact = false,
 }: {
-  vehicleLabel: string;
+  vehicleLabel: string | null;
   connectionStatus: ReturnType<typeof useVehicleStore.getState>['connectionStatus'];
   compact?: boolean;
 }) {

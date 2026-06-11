@@ -9,7 +9,6 @@ import Animated, {
 import { palette } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { typography } from '../../theme/typography';
-import { useTheme } from '../../theme/useTheme';
 
 interface PowerFlowBarProps {
   powerKw: number;
@@ -18,8 +17,6 @@ interface PowerFlowBarProps {
 }
 
 export function PowerFlowBar({ powerKw, maxKw = 120, minKw = 120 }: PowerFlowBarProps) {
-  const { accent } = useTheme();
-
   const fill = useSharedValue(0);
   const isRegenSv = useSharedValue(powerKw < 0);
 
@@ -36,9 +33,9 @@ export function PowerFlowBar({ powerKw, maxKw = 120, minKw = 120 }: PowerFlowBar
       damping: 22,
       stiffness: 110,
       mass: 0.9,
-      restSpeedThreshold: 0.005,
-      restDisplacementThreshold: 0.005,
     });
+    // Shared values are stable refs — intentionally omitted from deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [powerKw, maxKw, minKw]);
 
   const regenStyle = useAnimatedStyle(() => ({

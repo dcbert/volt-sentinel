@@ -14,6 +14,7 @@ interface SignalListItemProps {
   liveValue?: CustomSignalValue;
   definition?: SignalDef;
   onPress?: () => void;
+  compact?: boolean;
 }
 
 function formatValue(
@@ -37,6 +38,7 @@ export function SignalListItem({
   liveValue,
   definition,
   onPress,
+  compact = false,
 }: SignalListItemProps) {
   const relativeTime = useMemo(() => {
     if (!liveValue?.lastUpdate) {
@@ -46,25 +48,35 @@ export function SignalListItem({
   }, [liveValue?.lastUpdate]);
 
   const content = (
-    <View style={styles.row}>
+    <View style={[styles.row, compact && styles.rowCompact]}>
       <View style={styles.info}>
-        <Text style={styles.name}>{signalName}</Text>
-        <Text style={styles.meta}>
-          {messageName} · {signalKey}
+        <Text style={[styles.name, compact && styles.nameCompact]} numberOfLines={1}>
+          {signalName}
         </Text>
-        {definition ? (
-          <Text style={styles.bits}>
-            bit {definition.startBit} · {definition.bitLength}b ·{' '}
-            {definition.byteOrder ?? 'motorola'}
+        {!compact ? (
+          <>
+            <Text style={styles.meta}>
+              {messageName} · {signalKey}
+            </Text>
+            {definition ? (
+              <Text style={styles.bits}>
+                bit {definition.startBit} · {definition.bitLength}b ·{' '}
+                {definition.byteOrder ?? 'motorola'}
+              </Text>
+            ) : null}
+          </>
+        ) : (
+          <Text style={styles.metaCompact} numberOfLines={1}>
+            {messageName}
           </Text>
-        ) : null}
+        )}
       </View>
       <View style={styles.valueCol}>
-        <Text style={styles.value}>
+        <Text style={[styles.value, compact && styles.valueCompact]}>
           {formatValue(liveValue?.value, definition?.precision ?? 2)}
           {unit ? ` ${unit}` : liveValue?.unit ? ` ${liveValue.unit}` : ''}
         </Text>
-        {relativeTime ? (
+        {relativeTime && !compact ? (
           <Text style={styles.updated}>{relativeTime}</Text>
         ) : null}
       </View>
@@ -93,6 +105,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: spacing.md,
   },
+  rowCompact: {
+    alignItems: 'center',
+    paddingVertical: 5,
+    gap: spacing.sm,
+  },
   info: {
     flex: 1,
   },
@@ -101,6 +118,16 @@ const styles = StyleSheet.create({
     color: palette.textPrimary,
     fontWeight: '600',
     fontSize: 15,
+  },
+  nameCompact: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  metaCompact: {
+    ...typography.caption,
+    color: palette.textMuted,
+    fontSize: 10,
+    marginTop: 1,
   },
   meta: {
     ...typography.caption,
@@ -121,6 +148,9 @@ const styles = StyleSheet.create({
     color: palette.textPrimary,
     fontWeight: '700',
     fontSize: 16,
+  },
+  valueCompact: {
+    fontSize: 13,
   },
   updated: {
     ...typography.caption,

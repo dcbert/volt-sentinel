@@ -30,9 +30,10 @@ export function SignalPickerModal({
 }: SignalPickerModalProps) {
   const [query, setQuery] = useState('');
   const {accent} = useTheme();
-  const customMessages = useSettingsStore(state => state.customCANMessages);
+  const customCANVersion = useSettingsStore(state => state.customCANVersion);
 
   const options = useMemo(() => {
+    void customCANVersion;
     const all = getAllAvailableSignalOptions();
     const normalized = query.trim().toLowerCase();
     if (!normalized) {
@@ -44,12 +45,12 @@ export function SignalPickerModal({
         option.label.toLowerCase().includes(normalized) ||
         option.messageName?.toLowerCase().includes(normalized),
     );
-  }, [query, customMessages]);
+  }, [query, customCANVersion]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
       <View style={styles.overlay}>
-        <LiquidGlassView style={styles.sheet} mode="prominent" tintColor="#0A0E17">
+        <LiquidGlassView style={styles.sheet} effect="regular" tintColor="#0A0E17">
           <View style={styles.header}>
             <Text style={styles.title}>Add Custom Signal Card</Text>
             <Pressable onPress={onClose}>

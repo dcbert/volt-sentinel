@@ -1,13 +1,18 @@
 # VoltSentinel — Custom CAN Messages System
 ## Professional Implementation Specification & Architecture Guide
 
+> **User-facing guide:** [CUSTOM_CAN.md](./CUSTOM_CAN.md)  
+> **Documentation index:** [README.md](./README.md)
+
 **Version:** 1.0  
 **Date:** 2026-06-09  
 **Target:** React Native 0.85 + TypeScript (iOS 18+ / Android 14+)  
-**Audience:** Grok Build Agent / Senior Mobile Engineer  
+**Audience:** Contributors / implementers  
 **Goal:** Make VoltSentinel the most customizable, future-proof Tesla CAN monitor on mobile by allowing users to **load, manage, export, and integrate arbitrary CAN message/signal definitions at runtime** — with zero code changes — while preserving premium Liquid Glass Tesla aesthetic, type safety where possible, performance, and maintainability.
 
-This document is **self-contained and production-ready**. Follow it exactly for a clean, extensible implementation.
+This document is an **implementation specification**. End users should start with
+[CUSTOM_CAN.md](./CUSTOM_CAN.md). Signal definitions should cite
+[joshwardell/model3dbc](https://github.com/joshwardell/model3dbc).
 
 ---
 

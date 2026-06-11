@@ -187,7 +187,7 @@ export function SettingsScreen() {
 
           {/* Connection */}
           <SectionTitle>Connection</SectionTitle>
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
             <Text style={styles.meta}>
               Status: <Text style={{ color: accent.primary }}>{status}</Text>
             </Text>
@@ -244,7 +244,7 @@ export function SettingsScreen() {
 
           {/* CAN Messages */}
           <SectionTitle>CAN Messages</SectionTitle>
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
             <Text style={styles.meta}>
               Import custom signal definitions from JSON packs.
             </Text>
@@ -256,7 +256,7 @@ export function SettingsScreen() {
           </LiquidGlassView>
 
           <SectionTitle>Status Signals</SectionTitle>
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
             <Text style={styles.meta}>
               {settings.monitoredSignalKeys.length > 0
                 ? `${settings.monitoredSignalKeys.length} signals pinned to Status. Search your pack and add only what you need.`
@@ -271,7 +271,7 @@ export function SettingsScreen() {
 
           {/* Dashboard Layout */}
           <SectionTitle>Dashboard Layout</SectionTitle>
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
             {[...settings.dashboardCards]
               .sort((a, b) => a.order - b.order)
               .map(card => (
@@ -349,7 +349,7 @@ export function SettingsScreen() {
 
           {/* Development */}
           <SectionTitle>Development</SectionTitle>
-          <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+          <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
             <Text style={styles.devHint}>
               Mock server host: {getMockServerHost()}:1338
             </Text>

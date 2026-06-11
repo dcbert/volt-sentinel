@@ -2,6 +2,7 @@ import { createNativeBottomTabNavigator } from '@bottom-tabs/react-navigation';
 import React from 'react';
 import { ConnectionScreen } from '../screens/ConnectionScreen';
 import { DashboardScreen } from '../screens/DashboardScreen';
+import { ChartsScreen } from '../screens/ChartsScreen';
 import { EnergyScreen } from '../screens/EnergyScreen';
 import { SettingsNavigator } from './SettingsNavigator';
 import { VehicleStatusScreen } from '../screens/VehicleStatusScreen';
@@ -48,6 +49,17 @@ export function AppNavigator() {
           title: 'Energy',
           tabBarIcon: ({ focused }) => ({
             sfSymbol: focused ? 'bolt.fill' : 'bolt',
+          }),
+        }}
+      />
+
+      <Tab.Screen
+        name="Charts"
+        component={ChartsScreen}
+        options={{
+          title: 'Charts',
+          tabBarIcon: ({ focused }) => ({
+            sfSymbol: focused ? 'chart.line.uptrend.xyaxis' : 'chart.xyaxis.line',
           }),
         }}
       />

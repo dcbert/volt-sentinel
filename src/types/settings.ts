@@ -1,4 +1,5 @@
 import type {CustomMessageDef, DashboardCardConfig} from '../can/types';
+import type {ChartSlotConfig, ChartTimeWindowSec} from './charts';
 
 export type {DashboardCardConfig};
 
@@ -28,4 +29,6 @@ export interface AppSettings {
   customCANVersion: number;
   /** Custom signal keys pinned to the Status tab */
   monitoredSignalKeys: string[];
+  chartTimeWindowSec: ChartTimeWindowSec;
+  chartSlots: ChartSlotConfig[];
 }

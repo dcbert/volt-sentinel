@@ -55,13 +55,12 @@ describe('customMessageSchema', () => {
     ).toThrow(/Duplicate signal name/);
   });
 
-  it('rejects ID collision with core registry', () => {
-    expect(() =>
-      parseCustomCANFile({
-        ...validFile,
-        messages: [{...validFile.messages[0], id: 0x257}],
-      }),
-    ).toThrow(/already exists in core registry/);
+  it('filters ID collision with core registry', () => {
+    const parsed = parseCustomCANFile({
+      ...validFile,
+      messages: [{...validFile.messages[0], id: 0x257}],
+    });
+    expect(parsed.messages).toHaveLength(0);
   });
 
   it('rejects invalid byteOrder', () => {

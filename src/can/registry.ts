@@ -25,6 +25,9 @@ import {VEHICLE_PROBE_IDS} from './vehicleProfile';
  * Central registry for all CAN message decoders.
  * To add a new message: create src/can/messages/<name>.ts and append here.
  *
+ * Core signal bit layouts are derived from the community DBC maintained at
+ * https://github.com/joshwardell/model3dbc (MIT). See ATTRIBUTION.md.
+ *
  * Map keyed by CAN ID for O(1) lookup in the decoder hot path and
  * architectural consistency with the dynamic message registry.
  */

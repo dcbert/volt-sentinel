@@ -145,7 +145,7 @@ export function SplashScreen({exiting = false}: SplashScreenProps) {
 
 const styles = StyleSheet.create({
   root: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: palette.background,
     alignItems: 'center',
     justifyContent: 'center',

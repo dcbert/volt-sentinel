@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastProvider, useToast } from './src/components/ui/Toast';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { customCANService } from './src/services/CustomCANService';
+import { wireChartBridge } from './src/services/chartBridge';
 import { wireLoggingBridge } from './src/services/loggingBridge';
 import { useLoggingStore } from './src/store/useLoggingStore';
 import { useSettingsStore } from './src/store/useSettingsStore';
@@ -31,6 +32,7 @@ function AppShellContent() {
   useEffect(() => {
     if (hydrated) {
       wireLoggingBridge(message => showToast(message, 'error'));
+      wireChartBridge();
       customCANService.bootstrapFromSettings();
       void useLoggingStore.getState().loadPastSessions();
     }

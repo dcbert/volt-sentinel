@@ -6,9 +6,16 @@ import type {CustomMessageDef, DashboardCardConfig} from '../can/types';
 import {getSignalOptionByKey} from '../can/registry';
 import {buildCustomSignalIndex} from '../can/signalIndex';
 import {
+  CHART_PALETTE,
+  DEFAULT_CHART_SLOTS,
+  DEFAULT_CHART_TIME_WINDOW,
+  migrateChartSlots,
+} from '../config/charts';
+import {
   DEFAULT_DASHBOARD_CARDS,
   migrateDashboardCards,
 } from '../config/dashboardLayout';
+import type {ChartSlotConfig, ChartTimeWindowSec} from '../types/charts';
 import type {
   AppSettings,
   MockDataMode,
@@ -36,6 +43,8 @@ const defaultSettings: AppSettings = {
   customCANMessages: [],
   customCANVersion: 1,
   monitoredSignalKeys: [],
+  chartTimeWindowSec: DEFAULT_CHART_TIME_WINDOW,
+  chartSlots: DEFAULT_CHART_SLOTS,
 };
 
 interface SettingsState extends AppSettings {
@@ -66,6 +75,12 @@ interface SettingsState extends AppSettings {
   removeMonitoredSignal: (key: string) => void;
   toggleMonitoredSignal: (key: string) => void;
   clearMonitoredSignals: () => void;
+  setChartTimeWindow: (windowSec: ChartTimeWindowSec) => void;
+  setChartSlots: (slots: ChartSlotConfig[]) => void;
+  addChartSlot: (signalKey: string) => void;
+  removeChartSlot: (slotId: string) => void;
+  updateChartSlot: (slotId: string, patch: Partial<ChartSlotConfig>) => void;
+  resetChartLayout: () => void;
 }
 
 function sortCards(cards: DashboardCardConfig[]): DashboardCardConfig[] {
@@ -77,6 +92,17 @@ function nextCardOrder(cards: DashboardCardConfig[]): number {
     return 0;
   }
   return Math.max(...cards.map(card => card.order)) + 1;
+}
+
+function sortChartSlots(slots: ChartSlotConfig[]): ChartSlotConfig[] {
+  return [...slots].sort((a, b) => a.order - b.order);
+}
+
+function nextChartOrder(slots: ChartSlotConfig[]): number {
+  if (slots.length === 0) {
+    return 0;
+  }
+  return Math.max(...slots.map(slot => slot.order)) + 1;
 }
 
 export function pruneMonitoredSignalKeys(
@@ -242,11 +268,49 @@ export const useSettingsStore = create<SettingsState>()(
         set({monitoredSignalKeys: [...current, key]});
       },
       clearMonitoredSignals: () => set({monitoredSignalKeys: []}),
+      setChartTimeWindow: chartTimeWindowSec => set({chartTimeWindowSec}),
+      setChartSlots: chartSlots => set({chartSlots: sortChartSlots(chartSlots)}),
+      addChartSlot: signalKey => {
+        const slots = get().chartSlots;
+        if (slots.some(slot => slot.signalKey === signalKey && slot.visible)) {
+          return;
+        }
+        const nextColorIndex = slots.length % CHART_PALETTE.length;
+        set({
+          chartSlots: sortChartSlots([
+            ...slots,
+            {
+              id: `chart-${signalKey.replace(/[^a-zA-Z0-9_-]/g, '_')}-${Date.now()}`,
+              signalKey,
+              visible: true,
+              order: nextChartOrder(slots),
+              color: CHART_PALETTE[nextColorIndex],
+            },
+          ]),
+        });
+      },
+      removeChartSlot: slotId =>
+        set({
+          chartSlots: get().chartSlots.filter(slot => slot.id !== slotId),
+        }),
+      updateChartSlot: (slotId, patch) =>
+        set({
+          chartSlots: sortChartSlots(
+            get().chartSlots.map(slot =>
+              slot.id === slotId ? {...slot, ...patch} : slot,
+            ),
+          ),
+        }),
+      resetChartLayout: () =>
+        set({
+          chartTimeWindowSec: DEFAULT_CHART_TIME_WINDOW,
+          chartSlots: DEFAULT_CHART_SLOTS,
+        }),
     }),
     {
       name: SETTINGS_KEY,
       storage: createJSONStorage(() => AsyncStorage),
-      version: 4,
+      version: 5,
       migrate: (persisted: unknown, version) => {
         const state = persisted as Partial<AppSettings> & {
           dashboardCards?: Array<Partial<DashboardCardConfig> & {id: string; visible: boolean; order: number}>;
@@ -270,6 +334,9 @@ export const useSettingsStore = create<SettingsState>()(
           customCANMessages: state.customCANMessages ?? [],
           customCANVersion: state.customCANVersion ?? 1,
           monitoredSignalKeys: state.monitoredSignalKeys ?? [],
+          chartTimeWindowSec:
+            state.chartTimeWindowSec ?? DEFAULT_CHART_TIME_WINDOW,
+          chartSlots: migrateChartSlots(state.chartSlots),
         };
 
         if (version < 3) {
@@ -285,6 +352,14 @@ export const useSettingsStore = create<SettingsState>()(
           base = {
             ...base,
             monitoredSignalKeys: base.monitoredSignalKeys ?? [],
+          };
+        }
+
+        if (version < 5) {
+          base = {
+            ...base,
+            chartTimeWindowSec: DEFAULT_CHART_TIME_WINDOW,
+            chartSlots: migrateChartSlots(base.chartSlots),
           };
         }
 

@@ -44,7 +44,7 @@ export function LogSessionCard({session, recent, onPress}: LogSessionCardProps) 
           styles.card,
           recent && {borderColor: accent.primary, borderWidth: 1},
         ]}
-        mode="regular"
+        effect="regular"
         tintColor="#0A0E17">
         <View style={styles.header}>
           <Text style={styles.date}>

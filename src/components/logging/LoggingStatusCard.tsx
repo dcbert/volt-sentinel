@@ -23,7 +23,6 @@ import {
 import {GlowButton} from '../ui/GlowButton';
 
 export function LoggingStatusCard() {
-  const {accent} = useTheme();
   const isLogging = useLoggingStore(state => state.isLogging);
   const isPaused = useLoggingStore(state => state.isPaused);
   const liveStats = useLoggingStore(state => state.liveStats);
@@ -79,7 +78,7 @@ export function LoggingStatusCard() {
   const showStorageWarning = totalStorageBytes >= STORAGE_WARNING_BYTES;
 
   return (
-    <LiquidGlassView style={styles.card} mode="regular" tintColor="#0A0E17">
+    <LiquidGlassView style={styles.card} effect="regular" tintColor="#0A0E17">
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           {isLogging && !isPaused ? (

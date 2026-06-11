@@ -1,13 +1,18 @@
 # VoltSentinel — CAN Logging System
 ## Professional Implementation Specification & Architecture Guide
 
+> **User-facing guide:** [CAN_LOGGING.md](./CAN_LOGGING.md)  
+> **Documentation index:** [README.md](./README.md)
+
 **Version:** 1.0  
 **Date:** 2026-06-09  
 **Target:** React Native 0.85 + TypeScript (iOS 18+ / Android 14+)  
-**Audience:** Grok Build Agent / Senior Mobile Engineer  
+**Audience:** Contributors / implementers  
 **Goal:** Implement a complete, professional CAN logging subsystem with start/pause/stop controls, intelligent session management, best-in-class file format for analysis, and seamless export — all while preserving the premium Tesla Liquid Glass UI and existing CAN pipeline.
 
-This document is **self-contained and production-ready**. It builds directly on the existing "CAN logging" toggle mentioned in `MAIN.md` (Settings → Development) and turns it into a first-class feature.
+This document is an **implementation specification**. End users should start with
+[CAN_LOGGING.md](./CAN_LOGGING.md). Never commit personal session logs — see
+[SECURITY.md](../SECURITY.md).
 
 ---
 
